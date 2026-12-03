@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>متجري | تسوق بسهولة</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Tajawal -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Tajawal', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background-color: #fafafa;
+      color: #18181b;
+    }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-zinc-50 text-zinc-900 antialiased selection:bg-brand-100 selection:text-brand-700">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- Custom Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 border border-zinc-100">
+      <h3 id="confirm-title" class="text-base font-bold text-zinc-900 mb-2">تأكيد الإجراء</h3>
+      <p id="confirm-message" class="text-zinc-500 text-sm leading-relaxed mb-6">هل أنت متأكد؟</p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-xs font-bold text-zinc-600 bg-zinc-100 hover:bg-zinc-200 transition">
+          إلغاء
+        </button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition">
+          تأكيد
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MINIMALIST STICKY HEADER
+  ========================================================= -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-zinc-200/70">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="flex items-center justify-between h-16 gap-3">
+        
+        <!-- Store Name -->
+        <button onclick="goToStorefront()" class="flex items-center gap-2.5 text-right shrink-0 group">
+          <span class="w-9 h-9 rounded-xl bg-zinc-900 text-white flex items-center justify-center text-sm group-hover:bg-brand-600 transition">
+            <i class="fa-solid fa-bag-shopping"></i>
+          </span>
+          <span id="header-store-name" class="text-lg font-extrabold text-zinc-900 tracking-tight">متجري المميز</span>
+        </button>
+
+        <!-- Clean Search Bar (Storefront only) -->
+        <div id="header-search-wrapper" class="flex-1 max-w-md mx-2">
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs"></i>
+            <input 
+              type="text" 
+              id="store-search-input" 
+              oninput="renderStorefront()"
+              placeholder="ابحث بالاسم أو الباركود..." 
+              class="w-full pr-9 pl-3 py-2 rounded-full bg-zinc-100/80 border border-transparent focus:bg-white focus:border-zinc-300 outline-none text-xs sm:text-sm transition placeholder:text-zinc-400"
+            />
+          </div>
+        </div>
+
+        <!-- Right Actions -->
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Admin Header Controls (Hidden from customers) -->
+          <div id="admin-header-controls" class="hidden items-center gap-2">
+            <button onclick="goToStorefront()" class="px-3 py-1.5 rounded-full text-xs font-bold bg-zinc-100 hover:bg-zinc-200 text-zinc-700 transition">
+              معاينة المتجر
+            </button>
+            <button onclick="logoutAdmin()" class="px-3 py-1.5 rounded-full text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 transition">
+              خروج
+            </button>
+          </div>
+
+          <!-- Return to Admin Pill (When admin previews store) -->
+          <button id="back-to-admin-btn" onclick="window.location.hash='#admin'" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-zinc-900 text-white hover:bg-zinc-800 transition">
+            <i class="fa-solid fa-sliders text-[11px]"></i>
+            <span>الإدارة</span>
+          </button>
+
+          <!-- Minimal Cart Button -->
+          <button id="cart-toggle-btn" onclick="toggleCartDrawer(true)" class="relative p-2.5 rounded-full bg-zinc-100 hover:bg-zinc-200/80 text-zinc-800 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-cart-shopping text-sm"></i>
+            <span id="cart-count-badge" class="min-w-[18px] h-[18px] px-1 rounded-full bg-brand-600 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- =========================================================
+         VIEW 1: CLEAN MINIMALIST STOREFRONT
+    ========================================================= -->
+    <section id="view-storefront" class="space-y-6">
+      
+      <!-- Horizontal Category Pills Bar (الكل، العروض، + التصنيفات) -->
+      <div class="flex items-center justify-between gap-4 border-b border-zinc-200/70 pb-3">
+        <div id="store-category-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <!-- Populated dynamically -->
+        </div>
+        <div id="header-rate-pill" class="hidden sm:flex items-center gap-1.5 text-[11px] font-medium text-zinc-400 shrink-0">
+          <span id="header-rate-text">1 $ = 15,000 ل.س</span>
+        </div>
+      </div>
+
+      <!-- Clean Products Grid -->
+      <div id="store-products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Minimal Empty State -->
+      <div id="store-empty-state" class="hidden py-20 text-center">
+        <p class="text-sm font-bold text-zinc-700 mb-1">لا توجد منتجات مطابقة</p>
+        <p class="text-xs text-zinc-400 mb-4">جرّب البحث بكلمة أخرى أو اختر تصنيفاً مختلفاً</p>
+        <button onclick="resetStoreFilters()" class="px-4 py-2 rounded-full bg-zinc-900 text-white text-xs font-bold hover:bg-zinc-800 transition">
+          عرض كل المنتجات
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 1.5: ADMIN LOGIN GATE (#admin)
+    ========================================================= -->
+    <section id="view-admin-login" class="hidden py-14">
+      <div class="max-w-sm mx-auto bg-white rounded-3xl border border-zinc-200/80 shadow-sm p-6 sm:p-8">
+        <div class="w-11 h-11 rounded-2xl bg-zinc-100 text-zinc-800 flex items-center justify-center mx-auto mb-4">
+          <i class="fa-solid fa-lock text-base"></i>
+        </div>
+        <h2 class="text-lg font-extrabold text-zinc-900 text-center">إدارة المتجر</h2>
+        <p class="text-xs text-zinc-400 text-center mt-1 mb-6">أدخل كلمة المرور للوصول إلى لوحة التحكم</p>
+
+        <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+          <div class="relative">
+            <input 
+              type="password" 
+              id="admin-login-password" 
+              required 
+              placeholder="كلمة المرور..." 
+              class="w-full px-4 py-3 rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-zinc-900 outline-none text-sm"
+            />
+            <button type="button" onclick="togglePasswordVisibility('admin-login-password', this)" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600">
+              <i class="fa-solid fa-eye text-xs"></i>
+            </button>
+          </div>
+          <p id="admin-login-error" class="hidden text-xs font-bold text-rose-600">كلمة المرور غير صحيحة.</p>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-sm transition">
+            دخول
+          </button>
+        </form>
+
+        <div class="mt-5 text-center">
+          <button onclick="goToStorefront()" class="text-xs text-zinc-400 hover:text-zinc-700 transition">
+            العودة إلى المتجر
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 2: ADMIN DASHBOARD (#admin)
+    ========================================================= -->
+    <section id="view-admin" class="hidden space-y-6">
+      
+      <!-- Top Admin Header & Export HTML Button -->
+      <div class="bg-white p-5 sm:p-6 rounded-2xl border border-zinc-200/80 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-zinc-900">لوحة إدارة المتجر</h2>
+            <p class="text-xs text-zinc-500 mt-0.5">
+              بعد تعديل الأسعار أو المنتجات، اضغط على زر التصدير لتنزيل ملف <code class="bg-zinc-100 px-1.5 py-0.5 rounded text-zinc-700">index.html</code> جاهزاً للرفع.
+            </p>
+          </div>
+
+          <button onclick="exportDeployableHTML()" class="px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2 shrink-0">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <span>حفظ وتنزيل index.html للرفع</span>
+          </button>
+        </div>
+
+        <!-- Admin Tabs -->
+        <div class="flex items-center gap-2 pt-3 border-t border-zinc-100 overflow-x-auto no-scrollbar">
+          <button onclick="switchAdminTab('products')" id="tab-btn-products" class="px-4 py-2 rounded-xl text-xs font-bold bg-zinc-900 text-white transition whitespace-nowrap">
+            المنتجات والأسعار
+          </button>
+          <button onclick="switchAdminTab('coupons')" id="tab-btn-coupons" class="px-4 py-2 rounded-xl text-xs font-bold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 transition whitespace-nowrap">
+            كوبونات الخصم
+          </button>
+          <button onclick="switchAdminTab('settings')" id="tab-btn-settings" class="px-4 py-2 rounded-xl text-xs font-bold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 transition whitespace-nowrap">
+            الإعدادات والعملتين
+          </button>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 1: PRODUCTS & CSV -->
+      <div id="admin-tab-products" class="space-y-4">
+        
+        <!-- Quick Stats & Exchange Rate -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-white p-4 rounded-2xl border border-zinc-200/80">
+            <p class="text-[11px] font-medium text-zinc-400">إجمالي المنتجات</p>
+            <p id="stat-total-products" class="text-xl font-extrabold text-zinc-900 mt-0.5">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-zinc-200/80">
+            <p class="text-[11px] font-medium text-zinc-400">المتوفر حالياً</p>
+            <p id="stat-available-products" class="text-xl font-extrabold text-brand-600 mt-0.5">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-zinc-200/80">
+            <p class="text-[11px] font-medium text-zinc-400">العروض</p>
+            <p id="stat-deals-count" class="text-xl font-extrabold text-amber-600 mt-0.5">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-zinc-200/80">
+            <label class="text-[11px] font-medium text-zinc-500 block mb-1">
+              سعر الصرف (1 <span class="primary-curr-label">$</span> = <span class="secondary-curr-label">ل.س</span>)
+            </label>
+            <div class="flex items-center gap-1.5">
+              <input type="number" id="quick-exchange-rate" step="any" min="0" class="w-full px-2.5 py-1 rounded-lg bg-zinc-50 border border-zinc-200 text-sm font-extrabold outline-none focus:border-zinc-900" />
+              <button onclick="quickUpdateExchangeRate()" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold transition shrink-0">
+                حفظ
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="bg-white p-4 rounded-2xl border border-zinc-200/80 flex flex-col lg:flex-row gap-3 justify-between items-stretch lg:items-center">
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openProductModal()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-plus"></i>
+              <span>إضافة منتج</span>
+            </button>
+            <button onclick="exportProductsCSV()" class="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-bold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-file-excel text-emerald-600"></i>
+              <span>تصدير CSV</span>
+            </button>
+            <label class="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-bold cursor-pointer transition flex items-center gap-1.5">
+              <i class="fa-solid fa-file-import text-sky-600"></i>
+              <span>استيراد أسعار CSV</span>
+              <input type="file" accept=".csv" onchange="importProductsCSV(event)" class="hidden" />
+            </label>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <input 
+              type="text" 
+              id="admin-search-input" 
+              oninput="renderAdminTable()"
+              placeholder="بحث بالاسم أو الباركود..." 
+              class="w-full sm:w-52 px-3.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-zinc-900 outline-none text-xs"
+            />
+            <select id="admin-category-filter" onchange="renderAdminTable()" class="px-3 py-2 rounded-xl bg-zinc-50 border border-zinc-200 text-xs font-bold text-zinc-700 outline-none">
+              <option value="all">جميع التصنيفات</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Products Table -->
+        <div class="bg-white rounded-2xl border border-zinc-200/80 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-right border-collapse">
+              <thead>
+                <tr class="bg-zinc-50 border-b border-zinc-200/80 text-[11px] font-bold text-zinc-500">
+                  <th class="py-3 px-4">المنتج</th>
+                  <th class="py-3 px-4">الباركود</th>
+                  <th class="py-3 px-4">التصنيف</th>
+                  <th class="py-3 px-4">السعر (<span class="primary-curr-label">$</span>)</th>
+                  <th class="py-3 px-4">بالثانوية</th>
+                  <th class="py-3 px-4">الحالة</th>
+                  <th class="py-3 px-4 text-center">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="admin-products-tbody" class="divide-y divide-zinc-100 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+          <div id="admin-empty-state" class="hidden p-10 text-center text-xs text-zinc-400">
+            لا توجد منتجات مطابقة.
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 2: COUPONS -->
+      <div id="admin-tab-coupons" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="bg-white p-5 rounded-2xl border border-zinc-200/80 h-fit">
+          <h3 class="text-base font-extrabold text-zinc-900 mb-3">إضافة كود خصم</h3>
+          <form onsubmit="handleAddCoupon(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-zinc-600 mb-1">الكود</label>
+              <input type="text" id="new-coupon-code" required placeholder="SAVE10" class="w-full px-3.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200 outline-none text-sm font-bold uppercase" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-600 mb-1">نسبة الخصم (%)</label>
+              <input type="number" id="new-coupon-discount" required min="1" max="99" placeholder="10" class="w-full px-3.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200 outline-none text-sm font-bold" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold transition">
+              حفظ الكوبون
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-zinc-200/80 overflow-hidden">
+          <div class="p-4 border-b border-zinc-100 text-sm font-extrabold text-zinc-900">الكوبونات الحالية</div>
+          <div id="coupons-list-container" class="divide-y divide-zinc-100"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 3: SETTINGS -->
+      <div id="admin-tab-settings" class="hidden">
+        <form onsubmit="handleSettingsSubmit(event)" class="bg-white p-6 rounded-2xl border border-zinc-200/80 max-w-2xl space-y-5">
+          <h3 class="text-base font-extrabold text-zinc-900">إعدادات المتجر والعملات</h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-zinc-600 mb-1">اسم المتجر</label>
+              <input type="text" id="setting-store-name" required class="w-full px-3.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200 outline-none text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-600 mb-1">رقم واتساب لاستقبال الطلبات</label>
+              <input type="text" id="setting-whatsapp" dir="ltr" placeholder="9639XXXXXXXX" class="w-full px-3.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200 outline-none text-sm text-left" />
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-200/80 space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-zinc-800">عرض العملة الثانوية</span>
+              <input type="checkbox" id="setting-enable-secondary" class="rounded text-brand-600 w-4 h-4">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 mb-1">العملة الأساسية</label>
+                <select id="setting-primary-currency" class="w-full px-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs font-bold">
+                  <option value="$">دولار ($)</option>
+                  <option value="ل.س">ليرة سورية (ل.س)</option>
+                  <option value="ل.ت">ليرة تركية (ل.ت)</option>
+                  <option value="ر.س">ريال سعودي (ر.س)</option>
+                  <option value="د.أ">دينار أردني (د.أ)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 mb-1">العملة الثانوية</label>
+                <select id="setting-secondary-currency" class="w-full px-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs font-bold">
+                  <option value="ل.س">ليرة سورية (ل.س)</option>
+                  <option value="ل.ت">ليرة تركية (ل.ت)</option>
+                  <option value="$">دولار ($)</option>
+                  <option value="ر.س">ريال سعودي (ر.س)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-500 mb-1">سعر الصرف</label>
+                <input type="number" id="setting-exchange-rate" step="any" min="0" required class="w-full px-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs font-extrabold" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-zinc-600 mb-1">رسوم التوصيل (بالعملة الأساسية)</label>
+              <input type="number" id="setting-delivery-fee" step="0.01" min="0" required class="w-full px-3.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200 outline-none text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-600 mb-1">كلمة مرور الإدارة (#admin)</label>
+              <div class="relative">
+                <input type="password" id="setting-admin-password" required minlength="4" class="w-full px-3.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200 outline-none text-sm font-bold" />
+                <button type="button" onclick="togglePasswordVisibility('setting-admin-password', this)" class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
+                  <i class="fa-solid fa-eye text-xs"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-zinc-100 flex justify-end">
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold transition">
+              حفظ الإعدادات
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Minimalist Footer -->
+  <footer class="border-t border-zinc-200/70 py-5 mt-10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between text-xs text-zinc-400">
+      <span>© <span id="footer-year">2026</span> <span id="footer-store-name" class="text-zinc-600 font-bold">متجري المميز</span></span>
+      <span>تسوق بسهولة</span>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       MODAL: CLEAN PRODUCT DETAILS & SHARE (?product=ID)
+  ========================================================= -->
+  <div id="product-details-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-900/50 backdrop-blur-xs p-4">
+    <div onclick="closeProductDetailsModal()" class="absolute inset-0"></div>
+    <div class="relative bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-zinc-100 z-10">
+      <button onclick="closeProductDetailsModal()" class="absolute top-3.5 left-3.5 z-20 w-8 h-8 rounded-full bg-white/90 hover:bg-zinc-100 text-zinc-700 shadow-xs flex items-center justify-center transition">
+        <i class="fa-solid fa-xmark text-sm"></i>
+      </button>
+      <div id="product-details-body"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: ADD / EDIT PRODUCT (ADMIN)
+  ========================================================= -->
+  <div id="product-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-900/50 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 my-8 border border-zinc-100">
+      <div class="flex items-center justify-between pb-3 border-b border-zinc-100">
+        <h3 id="product-modal-title" class="text-base font-extrabold text-zinc-900">إضافة منتج</h3>
+        <button onclick="closeProductModal()" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-600 flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+      </div>
+
+      <form id="product-form" onsubmit="handleProductSubmit(event)" class="space-y-4 mt-4">
+        <input type="hidden" id="prod-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-zinc-600 mb-1">اسم المنتج *</label>
+            <input type="text" id="prod-name" required class="w-full px-3.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-600 mb-1">الباركود</label>
+            <input type="text" id="prod-barcode" dir="ltr" class="w-full px-3 py-2 rounded-xl bg-zinc-50 border border-zinc-200 outline-none text-sm text-left font-mono" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-zinc-600 mb-1">السعر (<span class="primary-curr-label">$</span>) *</label>
+            <input type="number" id="prod-price" step="0.01" min="0" required class="w-full px-3.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200 outline-none text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-600 mb-1">السعر قبل الخصم</label>
+            <input type="number" id="prod-old-price" step="0.01" min="0" placeholder="اختياري" class="w-full px-3.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200 outline-none text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-zinc-600 mb-1">التصنيف *</label>
+            <input type="text" id="prod-category" list="category-suggestions" required class="w-full px-3.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200 outline-none text-sm" />
+            <datalist id="category-suggestions">
+              <option value="إلكترونيات">
+              <option value="ملابس">
+              <option value="عطور">
+              <option value="إكسسوارات">
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-600 mb-1">الحالة</label>
+            <select id="prod-available" class="w-full px-3.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200 outline-none text-sm font-bold">
+              <option value="true">متوفر</option>
+              <option value="false">نفدت الكمية</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-xs font-bold text-zinc-600">صورة المنتج</label>
+          <div class="flex gap-2">
+            <input type="text" id="prod-image-url" oninput="previewProductImage(this.value)" placeholder="رابط الصورة أو ارفع من جهازك..." class="flex-1 px-3.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200 outline-none text-xs" />
+            <label class="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-bold cursor-pointer flex items-center gap-1.5 shrink-0">
+              <i class="fa-solid fa-upload"></i>
+              <span>رفع</span>
+              <input type="file" id="prod-image-file" accept="image/*" onchange="handleImageFileUpload(event)" class="hidden" />
+            </label>
+          </div>
+          <div id="prod-image-preview-box" class="hidden mt-2 flex items-center gap-3 p-2 rounded-xl bg-zinc-50 border border-zinc-200">
+            <img id="prod-image-preview" src="" alt="" class="w-12 h-12 rounded-lg object-cover" />
+            <span class="flex-1 text-xs text-zinc-500">معاينة</span>
+            <button type="button" onclick="clearProductImage()" class="text-xs text-rose-600 font-bold">حذف</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-600 mb-1">الوصف الكامل</label>
+          <textarea id="prod-desc" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200 outline-none text-sm"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-zinc-100">
+          <button type="button" onclick="closeProductModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-zinc-600 bg-zinc-100">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-zinc-900 hover:bg-zinc-800">حفظ المنتج</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       DRAWER: SMOOTH SHOPPING CART
+  ========================================================= -->
+  <div id="cart-drawer" class="fixed inset-0 z-50 hidden">
+    <div onclick="toggleCartDrawer(false)" class="absolute inset-0 bg-zinc-900/40 backdrop-blur-xs"></div>
+    <div class="absolute inset-y-0 left-0 max-w-md w-full bg-white shadow-2xl flex flex-col">
+      
+      <!-- Header -->
+      <div class="p-4 border-b border-zinc-100 flex items-center justify-between shrink-0">
+        <h3 class="text-base font-extrabold text-zinc-900">سلة المشتريات</h3>
+        <button onclick="toggleCartDrawer(false)" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-600 flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-5">
+        <div id="cart-items-container" class="space-y-2.5"></div>
+
+        <div id="cart-checkout-options" class="hidden space-y-4 pt-4 border-t border-zinc-100">
+          <!-- Collapsible Coupon -->
+          <div>
+            <button type="button" onclick="toggleCouponBox()" class="text-xs font-bold text-zinc-500 hover:text-zinc-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-ticket text-brand-600"></i>
+              <span>لديك كود خصم؟</span>
+            </button>
+            <div id="cart-coupon-box" class="hidden mt-2">
+              <div class="flex gap-2">
+                <input type="text" id="cart-coupon-input" placeholder="أدخل الكود..." class="flex-1 px-3 py-2 rounded-xl bg-zinc-50 border border-zinc-200 outline-none text-xs font-bold uppercase" />
+                <button type="button" onclick="applyCartCoupon()" class="px-4 py-2 rounded-xl bg-zinc-900 text-white text-xs font-bold">تطبيق</button>
+              </div>
+              <p id="cart-coupon-status" class="hidden text-xs font-bold mt-1.5"></p>
+            </div>
+          </div>
+
+          <!-- Delivery / Pickup -->
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 mb-2">طريقة الاستلام</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="delivery-method" value="pickup" checked onchange="renderCart()" class="peer hidden" />
+                <div class="p-2.5 rounded-xl border border-zinc-200 peer-checked:border-zinc-900 peer-checked:bg-zinc-50 text-center transition">
+                  <div class="text-xs font-bold text-zinc-900">استلام من المحل</div>
+                  <div class="text-[11px] text-brand-600 font-bold">مجاني</div>
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="delivery-method" value="delivery" onchange="renderCart()" class="peer hidden" />
+                <div class="p-2.5 rounded-xl border border-zinc-200 peer-checked:border-zinc-900 peer-checked:bg-zinc-50 text-center transition">
+                  <div class="text-xs font-bold text-zinc-900">توصيل للمنزل</div>
+                  <div id="delivery-option-fee-label" class="text-[11px] text-zinc-500 font-bold">+ 0 $</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Address & Phone -->
+          <div id="delivery-details-fields" class="hidden space-y-2.5 p-3 rounded-xl bg-zinc-50 border border-zinc-200/80">
+            <input type="tel" id="customer-phone" dir="ltr" placeholder="رقم الهاتف للتواصل *" class="w-full px-3 py-2 rounded-lg bg-white border border-zinc-200 outline-none text-xs text-left font-bold" />
+            <textarea id="customer-address" rows="2" placeholder="العنوان بالتفصيل *" class="w-full px-3 py-2 rounded-lg bg-white border border-zinc-200 outline-none text-xs"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div id="cart-footer" class="hidden p-4 border-t border-zinc-100 bg-zinc-50/70 space-y-3 shrink-0">
+        <div class="space-y-1 text-xs">
+          <div class="flex justify-between text-zinc-500">
+            <span>المجموع:</span>
+            <span id="cart-subtotal-text" class="font-bold text-zinc-800">0</span>
+          </div>
+          <div id="cart-discount-row" class="hidden flex justify-between text-brand-600 font-bold">
+            <span>الخصم (<span id="cart-discount-percent">0</span>%):</span>
+            <span id="cart-discount-text">- 0</span>
+          </div>
+          <div id="cart-delivery-row" class="hidden flex justify-between text-zinc-500">
+            <span>التوصيل:</span>
+            <span id="cart-delivery-text" class="font-bold text-zinc-800">0</span>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-zinc-200/80 text-sm font-extrabold text-zinc-900">
+            <span>الإجمالي:</span>
+            <div class="text-left">
+              <div id="cart-total-primary" class="text-base text-zinc-900">0</div>
+              <div id="cart-total-secondary" class="text-[11px] text-zinc-500 font-medium">0</div>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="checkoutViaWhatsApp()" class="w-full py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition flex items-center justify-center gap-2">
+          <i class="fa-brands fa-whatsapp text-base"></i>
+          <span>إرسال الطلب عبر واتساب</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       EMBEDDED STORE DATA (Updated automatically on HTML export)
+  ========================================================= -->
+  <script id="store-initial-data" type="application/json">
+{
+  "settings": {
+    "name": "متجري المميز",
+    "primaryCurrency": "$",
+    "secondaryCurrency": "ل.س",
+    "exchangeRate": 15000,
+    "enableSecondaryCurrency": true,
+    "deliveryFee": 2,
+    "whatsapp": "",
+    "adminPassword": "1234"
+  },
+  "coupons": [
+    { "code": "WELCOME10", "discount": 10, "active": true }
+  ],
+  "products": [
+    {
+      "id": "p-101",
+      "barcode": "6291001001",
+      "name": "سماعة رأس لاسلكية عازلة للضوضاء",
+      "price": 45,
+      "oldPrice": 60,
+      "category": "إلكترونيات",
+      "description": "صوت نقي عالي الدقة مع بطارية تدوم حتى 30 ساعة شحن وتصميم مريح للأذن.",
+      "image": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80",
+      "inStock": true,
+      "createdAt": 1735689604000
+    },
+    {
+      "id": "p-102",
+      "barcode": "6291001002",
+      "name": "ساعة ذكية رياضية مقاومة للماء",
+      "price": 35,
+      "oldPrice": 48,
+      "category": "إلكترونيات",
+      "description": "تتبع نبضات القلب والخطوات والإشعارات مع شاشة لمس عالية السطوع.",
+      "image": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80",
+      "inStock": true,
+      "createdAt": 1735689603000
+    },
+    {
+      "id": "p-103",
+      "barcode": "6291001003",
+      "name": "عطر عود فاخر 100 مل",
+      "price": 28,
+      "oldPrice": null,
+      "category": "عطور",
+      "description": "تركيبة شرقية أصيلة بثبات طويل يدوم طوال اليوم ومناسبة لجميع المناسبات.",
+      "image": "https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=600&q=80",
+      "inStock": true,
+      "createdAt": 1735689602000
+    },
+    {
+      "id": "p-104",
+      "barcode": "6291001004",
+      "name": "حقيبة ظهر عصرية للعمل والسفر",
+      "price": 22,
+      "oldPrice": 30,
+      "category": "إكسسوارات",
+      "description": "مقاومة للماء مع جيب مبطن للحاسوب المحمول وتوزيع ذكي للمساحات.",
+      "image": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=600&q=80",
+      "inStock": false,
+      "createdAt": 1735689601000
+    }
+  ]
+}
+  </script>
+
+  <!-- Application Logic -->
+  <script>
+    const STORAGE_KEY = 'minimal_store_state_v1';
+
+    function loadInitialState() {
+      const embeddedScript = document.getElementById('store-initial-data');
+      let embeddedData = { settings: {}, coupons: [], products: [] };
+      try {
+        embeddedData = JSON.parse(embeddedScript.textContent.trim());
+      } catch (e) {
+        console.error('Error parsing embedded initial data', e);
+      }
+
+      try {
+        const localRaw = localStorage.getItem(STORAGE_KEY);
+        if (localRaw) {
+          const localParsed = JSON.parse(localRaw);
+          return {
+            settings: { ...embeddedData.settings, ...(localParsed.settings || {}) },
+            coupons: Array.isArray(localParsed.coupons) ? localParsed.coupons : embeddedData.coupons,
+            products: Array.isArray(localParsed.products) ? localParsed.products : embeddedData.products
+          };
+        }
+      } catch (e) {}
+
+      return embeddedData;
+    }
+
+    let appState = loadInitialState();
+    let cart = [];
+    let appliedCoupon = null;
+    let selectedCategory = 'all';
+    let isAdminAuthenticated = false;
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+    }
+
+    // =========================================================
+    // CURRENCY HELPERS
+    // =========================================================
+    function formatPrimaryPrice(val) {
+      const num = Number(val) || 0;
+      const formatted = Number.isInteger(num)
+        ? num.toLocaleString('en-US')
+        : num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return `${formatted} ${appState.settings.primaryCurrency}`;
+    }
+
+    function formatSecondaryPrice(val) {
+      const num = (Number(val) || 0) * (Number(appState.settings.exchangeRate) || 1);
+      return `${Math.round(num).toLocaleString('en-US')} ${appState.settings.secondaryCurrency}`;
+    }
+
+    // =========================================================
+    // INITIALIZATION & ROUTING
+    // =========================================================
+    function initApp() {
+      document.getElementById('footer-year').textContent = new Date().getFullYear();
+      applySettingsToUI();
+      handleRouteFromHash();
+      renderStorefront();
+      renderCart();
+      checkSharedProductQuery();
+    }
+
+    window.addEventListener('hashchange', handleRouteFromHash);
+
+    function handleRouteFromHash() {
+      const hash = window.location.hash.toLowerCase();
+      if (hash === '#admin') {
+        switchView(isAdminAuthenticated ? 'admin' : 'admin-login');
+      } else {
+        switchView('storefront');
+      }
+    }
+
+    window.goToStorefront = function() {
+      if (window.location.hash) {
+        history.pushState('', document.title, window.location.pathname + window.location.search);
+      }
+      switchView('storefront');
+    };
+
+    window.switchView = function(view) {
+      const storeEl = document.getElementById('view-storefront');
+      const loginEl = document.getElementById('view-admin-login');
+      const adminEl = document.getElementById('view-admin');
+      const adminHeaderControls = document.getElementById('admin-header-controls');
+      const backToAdminBtn = document.getElementById('back-to-admin-btn');
+      const cartBtn = document.getElementById('cart-toggle-btn');
+      const searchWrap = document.getElementById('header-search-wrapper');
+
+      storeEl.classList.add('hidden');
+      loginEl.classList.add('hidden');
+      adminEl.classList.add('hidden');
+      adminHeaderControls.classList.add('hidden');
+      adminHeaderControls.classList.remove('flex');
+      backToAdminBtn.classList.add('hidden');
+      backToAdminBtn.classList.remove('flex');
+
+      if (view === 'admin' && isAdminAuthenticated) {
+        adminEl.classList.remove('hidden');
+        cartBtn.classList.add('hidden');
+        searchWrap.classList.add('hidden');
+        adminHeaderControls.classList.remove('hidden');
+        adminHeaderControls.classList.add('flex');
+        switchAdminTab('products');
+      } else if (view === 'admin-login') {
+        loginEl.classList.remove('hidden');
+        cartBtn.classList.add('hidden');
+        searchWrap.classList.add('hidden');
+        setTimeout(() => document.getElementById('admin-login-password')?.focus(), 50);
+      } else {
+        storeEl.classList.remove('hidden');
+        cartBtn.classList.remove('hidden');
+        searchWrap.classList.remove('hidden');
+        if (isAdminAuthenticated) {
+          backToAdminBtn.classList.remove('hidden');
+          backToAdminBtn.classList.add('flex');
+        }
+        renderStorefront();
+      }
+    };
+
+    window.handleAdminLogin = function(e) {
+      e.preventDefault();
+      const inputEl = document.getElementById('admin-login-password');
+      const errorEl = document.getElementById('admin-login-error');
+      const validPassword = appState.settings.adminPassword || '1234';
+
+      if (inputEl.value === validPassword) {
+        isAdminAuthenticated = true;
+        errorEl.classList.add('hidden');
+        inputEl.value = '';
+        switchView('admin');
+      } else {
+        errorEl.classList.remove('hidden');
+        inputEl.focus();
+      }
+    };
+
+    window.logoutAdmin = function() {
+      isAdminAuthenticated = false;
+      goToStorefront();
+    };
+
+    window.togglePasswordVisibility = function(inputId, btn) {
+      const input = document.getElementById(inputId);
+      const icon = btn.querySelector('i');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+      } else {
+        input.type = 'password';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+      }
+    };
+
+    function applySettingsToUI() {
+      const s = appState.settings;
+      document.title = `${s.name} | تسوق بسهولة`;
+      document.getElementById('header-store-name').textContent = s.name;
+      document.getElementById('footer-store-name').textContent = s.name;
+
+      const ratePill = document.getElementById('header-rate-pill');
+      if (s.enableSecondaryCurrency) {
+        ratePill.classList.remove('hidden');
+        document.getElementById('header-rate-text').textContent = `1 ${s.primaryCurrency} = ${Number(s.exchangeRate).toLocaleString('en-US')} ${s.secondaryCurrency}`;
+      } else {
+        ratePill.classList.add('hidden');
+      }
+
+      document.querySelectorAll('.primary-curr-label').forEach(el => el.textContent = s.primaryCurrency);
+      document.querySelectorAll('.secondary-curr-label').forEach(el => el.textContent = s.secondaryCurrency);
+      document.getElementById('delivery-option-fee-label').textContent = `+ ${formatPrimaryPrice(s.deliveryFee)}`;
+    }
+
+    // =========================================================
+    // CLEAN STOREFRONT RENDERING
+    // =========================================================
+    window.renderStorefront = function() {
+      const searchQuery = document.getElementById('store-search-input').value.trim().toLowerCase();
+      const hasDeals = appState.products.some(p => p.oldPrice && Number(p.oldPrice) > Number(p.price));
+
+      // Horizontal Categories: الكل, العروض (if available), + unique categories
+      const baseCats = ['all'];
+      if (hasDeals) baseCats.push('deals');
+      const uniqueCats = [...new Set(appState.products.map(p => p.category).filter(Boolean))];
+      const allTabs = [...baseCats, ...uniqueCats];
+
+      const tabsContainer = document.getElementById('store-category-tabs');
+      tabsContainer.innerHTML = allTabs.map(cat => {
+        const isActive = selectedCategory === cat;
+        const label = cat === 'all' ? 'الكل' : (cat === 'deals' ? 'العروض' : cat);
+        return `
+          <button 
+            onclick="selectStoreCategory('${escapeHtml(cat)}')"
+            class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${
+              isActive 
+                ? 'bg-zinc-900 text-white' 
+                : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200/80'
+            }">
+            ${escapeHtml(label)}
+          </button>
+        `;
+      }).join('');
+
+      // Filter products
+      const filtered = appState.products.filter(p => {
+        let matchesCat = true;
+        if (selectedCategory === 'deals') {
+          matchesCat = p.oldPrice && Number(p.oldPrice) > Number(p.price);
+        } else if (selectedCategory !== 'all') {
+          matchesCat = p.category === selectedCategory;
+        }
+
+        const matchesSearch = !searchQuery || 
+          (p.name && p.name.toLowerCase().includes(searchQuery)) || 
+          (p.barcode && String(p.barcode).toLowerCase().includes(searchQuery));
+
+        return matchesCat && matchesSearch;
+      });
+
+      const grid = document.getElementById('store-products-grid');
+      const emptyState = document.getElementById('store-empty-state');
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = filtered.map(prod => buildMinimalProductCard(prod)).join('');
+    };
+
+    function buildMinimalProductCard(prod) {
+      const isAvailable = prod.inStock !== false;
+      const hasDiscount = prod.oldPrice && Number(prod.oldPrice) > Number(prod.price);
+      const showSec = appState.settings.enableSecondaryCurrency;
+      const fallbackImg = `https://placehold.co/500x500/f4f4f5/71717a?text=${encodeURIComponent(prod.name || 'منتج')}`;
+      const imgSrc = prod.image || fallbackImg;
+
+      return `
+        <div class="group bg-white rounded-2xl border border-zinc-200/70 overflow-hidden hover:border-zinc-300 transition flex flex-col">
+          <!-- 1:1 Square Product Image (Opens Details Modal on Click) -->
+          <div onclick="openProductDetailsModal('${prod.id}')" class="relative aspect-square bg-zinc-100 overflow-hidden cursor-pointer">
+            <img 
+              src="${escapeHtml(imgSrc)}" 
+              onerror="this.onerror=null;this.src='${fallbackImg}';" 
+              alt="${escapeHtml(prod.name)}" 
+              class="w-full h-full object-cover group-hover:scale-103 transition-transform duration-300 ${!isAvailable ? 'opacity-50 grayscale' : ''}"
+            />
+          </div>
+
+          <!-- Minimal Card Info -->
+          <div class="p-3.5 flex-1 flex flex-col justify-between gap-3">
+            <div onclick="openProductDetailsModal('${prod.id}')" class="cursor-pointer">
+              <h3 class="text-xs sm:text-sm font-bold text-zinc-900 line-clamp-2 leading-snug group-hover:text-brand-700 transition">
+                ${escapeHtml(prod.name)}
+              </h3>
+            </div>
+
+            <div class="space-y-2.5">
+              <!-- Clean Dual Price -->
+              <div>
+                <div class="flex items-baseline gap-1.5 flex-wrap">
+                  <span class="text-sm sm:text-base font-extrabold text-zinc-900">${formatPrimaryPrice(prod.price)}</span>
+                  ${hasDiscount ? `<span class="text-[11px] text-zinc-400 line-through">${formatPrimaryPrice(prod.oldPrice)}</span>` : ''}
+                </div>
+                ${showSec ? `<div class="text-[11px] text-zinc-400 font-medium">${formatSecondaryPrice(prod.price)}</div>` : ''}
+              </div>
+
+              <!-- Single Clear Action Button or Out of Stock Badge -->
+              ${isAvailable ? `
+                <button 
+                  onclick="addToCart('${prod.id}')"
+                  class="w-full py-2 px-3 rounded-xl bg-zinc-900 hover:bg-brand-600 text-white text-xs font-bold transition active:scale-98">
+                  + أضف للسلة
+                </button>
+              ` : `
+                <div class="w-full py-2 px-3 rounded-xl bg-zinc-100 text-zinc-400 text-xs font-bold text-center">
+                  نفدت الكمية
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.selectStoreCategory = function(cat) {
+      selectedCategory = cat;
+      renderStorefront();
+    };
+
+    window.resetStoreFilters = function() {
+      selectedCategory = 'all';
+      document.getElementById('store-search-input').value = '';
+      renderStorefront();
+    };
+
+    // =========================================================
+    // PRODUCT DETAILS MODAL & DIRECT SHARING (?product=ID)
+    // =========================================================
+    function checkSharedProductQuery() {
+      const params = new URLSearchParams(window.location.search);
+      const sharedId = params.get('product');
+      if (sharedId) {
+        openProductDetailsModal(sharedId);
+      }
+    }
+
+    window.openProductDetailsModal = function(productId) {
+      const prod = appState.products.find(p => p.id === productId);
+      if (!prod) return;
+
+      const isAvailable = prod.inStock !== false;
+      const hasDiscount = prod.oldPrice && Number(prod.oldPrice) > Number(prod.price);
+      const showSec = appState.settings.enableSecondaryCurrency;
+      const fallbackImg = `https://placehold.co/600x600/f4f4f5/71717a?text=${encodeURIComponent(prod.name)}`;
+      const imgSrc = prod.image || fallbackImg;
+
+      const body = document.getElementById('product-details-body');
+      body.innerHTML = `
+        <div class="aspect-square max-h-72 w-full bg-zinc-100 overflow-hidden">
+          <img src="${escapeHtml(imgSrc)}" onerror="this.onerror=null;this.src='${fallbackImg}';" class="w-full h-full object-cover" />
+        </div>
+        <div class="p-5 sm:p-6 space-y-4">
+          <div>
+            <div class="flex items-center justify-between text-[11px] text-zinc-400 mb-1">
+              <span>${escapeHtml(prod.category || 'عام')}</span>
+              ${prod.barcode ? `<span class="font-mono">باركود: ${escapeHtml(prod.barcode)}</span>` : ''}
+            </div>
+            <h2 class="text-lg font-extrabold text-zinc-900">${escapeHtml(prod.name)}</h2>
+          </div>
+
+          <p class="text-xs sm:text-sm text-zinc-500 leading-relaxed">
+            ${escapeHtml(prod.description || 'منتج متوفر لدينا بأفضل جودة وسعر.')}
+          </p>
+
+          <div class="pt-3 border-t border-zinc-100 flex items-center justify-between">
+            <div>
+              <div class="flex items-baseline gap-2">
+                <span class="text-xl font-extrabold text-zinc-900">${formatPrimaryPrice(prod.price)}</span>
+                ${hasDiscount ? `<span class="text-xs text-zinc-400 line-through">${formatPrimaryPrice(prod.oldPrice)}</span>` : ''}
+              </div>
+              ${showSec ? `<div class="text-xs text-zinc-400 font-medium">${formatSecondaryPrice(prod.price)}</div>` : ''}
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button onclick="shareProductWhatsApp('${prod.id}')" title="مشاركة عبر واتساب" class="w-10 h-10 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 flex items-center justify-center transition">
+                <i class="fa-brands fa-whatsapp text-base"></i>
+              </button>
+              <button onclick="copyProductLink('${prod.id}')" title="نسخ رابط المنتج" class="w-10 h-10 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 flex items-center justify-center transition">
+                <i class="fa-solid fa-link text-xs"></i>
+              </button>
+            </div>
+          </div>
+
+          ${isAvailable ? `
+            <button onclick="addToCart('${prod.id}'); closeProductDetailsModal();" class="w-full py-3 rounded-xl bg-zinc-900 hover:bg-brand-600 text-white text-sm font-bold transition">
+              + أضف إلى السلة
+            </button>
+          ` : `
+            <div class="w-full py-3 rounded-xl bg-zinc-100 text-zinc-400 text-sm font-bold text-center">
+              نفدت الكمية
+            </div>
+          `}
+        </div>
+      `;
+
+      const modal = document.getElementById('product-details-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeProductDetailsModal = function() {
+      const modal = document.getElementById('product-details-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('product')) {
+        url.searchParams.delete('product');
+        history.replaceState({}, '', url.pathname + url.hash);
+      }
+    };
+
+    function getProductShareData(productId) {
+      const prod = appState.products.find(p => p.id === productId);
+      if (!prod) return null;
+      const shareUrl = `${window.location.origin}${window.location.pathname}?product=${encodeURIComponent(prod.id)}`;
+      const priceText = appState.settings.enableSecondaryCurrency
+        ? `${formatPrimaryPrice(prod.price)} (${formatSecondaryPrice(prod.price)})`
+        : formatPrimaryPrice(prod.price);
+      const text = `${prod.name}\nالسعر: ${priceText}\n${shareUrl}`;
+      return { shareUrl, text };
+    }
+
+    window.shareProductWhatsApp = function(productId) {
+      const data = getProductShareData(productId);
+      if (!data) return;
+      window.open(`https://wa.me/?text=${encodeURIComponent(data.text)}`, '_blank');
+    };
+
+    window.copyProductLink = function(productId) {
+      const data = getProductShareData(productId);
+      if (!data) return;
+      const ta = document.createElement('textarea');
+      ta.value = data.shareUrl;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('تم نسخ رابط المنتج', 'success');
+    };
+
+    // =========================================================
+    // ADMIN TABS & MANAGEMENT
+    // =========================================================
+    window.switchAdminTab = function(tabName) {
+      ['products', 'coupons', 'settings'].forEach(t => {
+        const panel = document.getElementById(`admin-tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-zinc-900 text-white transition whitespace-nowrap';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 transition whitespace-nowrap';
+        }
+      });
+
+      if (tabName === 'products') renderAdminTable();
+      if (tabName === 'coupons') renderCouponsList();
+      if (tabName === 'settings') populateSettingsForm();
+    };
+
+    window.renderAdminTable = function() {
+      const total = appState.products.length;
+      const availCount = appState.products.filter(p => p.inStock !== false).length;
+      const dealsCount = appState.products.filter(p => p.oldPrice && Number(p.oldPrice) > Number(p.price)).length;
+      const categoriesSet = new Set(appState.products.map(p => p.category).filter(Boolean));
+
+      document.getElementById('stat-total-products').textContent = total;
+      document.getElementById('stat-available-products').textContent = availCount;
+      document.getElementById('stat-deals-count').textContent = dealsCount;
+      document.getElementById('quick-exchange-rate').value = appState.settings.exchangeRate;
+
+      const catSelect = document.getElementById('admin-category-filter');
+      const prevCat = catSelect.value;
+      catSelect.innerHTML = `<option value="all">جميع التصنيفات (${categoriesSet.size})</option>` +
+        [...categoriesSet].map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if ([...categoriesSet].includes(prevCat)) catSelect.value = prevCat;
+
+      const searchQ = document.getElementById('admin-search-input').value.trim().toLowerCase();
+      const catFilter = catSelect.value;
+
+      const filtered = appState.products.filter(p => {
+        const matchCat = catFilter === 'all' || p.category === catFilter;
+        const matchSearch = !searchQ ||
+          (p.name && p.name.toLowerCase().includes(searchQ)) ||
+          (p.barcode && String(p.barcode).toLowerCase().includes(searchQ));
+        return matchCat && matchSearch;
+      });
+
+      const tbody = document.getElementById('admin-products-tbody');
+      const emptyState = document.getElementById('admin-empty-state');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      tbody.innerHTML = filtered.map(prod => {
+        const isAvail = prod.inStock !== false;
+        const fallbackImg = `https://placehold.co/80x80/f4f4f5/71717a?text=منتج`;
+
+        return `
+          <tr class="hover:bg-zinc-50/80 transition">
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-2.5 min-w-[170px]">
+                <img src="${escapeHtml(prod.image || fallbackImg)}" onerror="this.onerror=null;this.src='${fallbackImg}';" class="w-10 h-10 rounded-lg object-cover bg-zinc-100 shrink-0" />
+                <div>
+                  <div class="font-bold text-zinc-900">${escapeHtml(prod.name)}</div>
+                  ${prod.oldPrice ? `<span class="text-[11px] text-amber-600">قبل الخصم: ${formatPrimaryPrice(prod.oldPrice)}</span>` : ''}
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap font-mono text-xs text-zinc-500">${escapeHtml(prod.barcode || '—')}</td>
+            <td class="py-3 px-4 whitespace-nowrap text-xs font-bold text-zinc-600">${escapeHtml(prod.category || 'عام')}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <div class="flex items-center gap-1">
+                <input 
+                  type="number" 
+                  step="0.01" 
+                  min="0" 
+                  value="${prod.price}" 
+                  id="quick-price-${prod.id}"
+                  onkeydown="if(event.key==='Enter'){ quickUpdatePrice('${prod.id}'); }"
+                  class="w-20 px-2 py-1 rounded-lg bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-zinc-900 outline-none text-xs font-bold"
+                />
+                <button onclick="quickUpdatePrice('${prod.id}')" class="px-2 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-900 text-zinc-700 hover:text-white text-[11px] font-bold transition">
+                  حفظ
+                </button>
+              </div>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap text-xs text-zinc-500">
+              ${appState.settings.enableSecondaryCurrency ? formatSecondaryPrice(prod.price) : '—'}
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <button onclick="toggleProductAvailability('${prod.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${isAvail ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'}">
+                ${isAvail ? 'متوفر' : 'نفدت الكمية'}
+              </button>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap text-center">
+              <div class="inline-flex items-center gap-1">
+                <button onclick="openProductModal('${prod.id}')" class="p-1.5 rounded-lg hover:bg-zinc-100 text-zinc-600 transition" title="تعديل">
+                  <i class="fa-solid fa-pen text-xs"></i>
+                </button>
+                <button onclick="confirmDeleteProduct('${prod.id}')" class="p-1.5 rounded-lg hover:bg-rose-50 text-zinc-500 hover:text-rose-600 transition" title="حذف">
+                  <i class="fa-solid fa-trash text-xs"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.quickUpdateExchangeRate = function() {
+      const val = parseFloat(document.getElementById('quick-exchange-rate').value);
+      if (isNaN(val) || val <= 0) {
+        showToast('أدخل سعر صرف صحيح', 'error');
+        return;
+      }
+      appState.settings.exchangeRate = val;
+      persistState();
+      applySettingsToUI();
+      renderAdminTable();
+      renderStorefront();
+      renderCart();
+      showToast('تم تحديث سعر الصرف', 'success');
+    };
+
+    window.quickUpdatePrice = function(id) {
+      const newPrice = parseFloat(document.getElementById(`quick-price-${id}`).value);
+      if (isNaN(newPrice) || newPrice < 0) {
+        showToast('أدخل سعراً صحيحاً', 'error');
+        return;
+      }
+      const prod = appState.products.find(p => p.id === id);
+      if (prod) {
+        prod.price = newPrice;
+        persistState();
+        renderAdminTable();
+        renderStorefront();
+        renderCart();
+        showToast(`تم تحديث سعر "${prod.name}"`, 'success');
+      }
+    };
+
+    window.toggleProductAvailability = function(id) {
+      const prod = appState.products.find(p => p.id === id);
+      if (!prod) return;
+      prod.inStock = prod.inStock === false ? true : false;
+      persistState();
+      renderAdminTable();
+      renderStorefront();
+    };
+
+    // =========================================================
+    // PRODUCT MODAL (ADD / EDIT)
+    // =========================================================
+    window.openProductModal = function(id = null) {
+      const modal = document.getElementById('product-modal');
+      document.getElementById('product-form').reset();
+      clearProductImage();
+
+      if (id) {
+        const prod = appState.products.find(p => p.id === id);
+        if (!prod) return;
+        document.getElementById('product-modal-title').textContent = 'تعديل المنتج';
+        document.getElementById('prod-id').value = prod.id;
+        document.getElementById('prod-name').value = prod.name || '';
+        document.getElementById('prod-barcode').value = prod.barcode || '';
+        document.getElementById('prod-price').value = prod.price ?? '';
+        document.getElementById('prod-old-price').value = prod.oldPrice ?? '';
+        document.getElementById('prod-category').value = prod.category || '';
+        document.getElementById('prod-available').value = prod.inStock !== false ? 'true' : 'false';
+        document.getElementById('prod-desc').value = prod.description || '';
+        if (prod.image) {
+          document.getElementById('prod-image-url').value = prod.image;
+          previewProductImage(prod.image);
+        }
+      } else {
+        document.getElementById('product-modal-title').textContent = 'إضافة منتج جديد';
+        document.getElementById('prod-id').value = '';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeProductModal = function() {
+      const modal = document.getElementById('product-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.previewProductImage = function(url) {
+      const box = document.getElementById('prod-image-preview-box');
+      const img = document.getElementById('prod-image-preview');
+      if (url && url.trim()) {
+        img.src = url.trim();
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    };
+
+    window.clearProductImage = function() {
+      document.getElementById('prod-image-url').value = '';
+      document.getElementById('prod-image-file').value = '';
+      document.getElementById('prod-image-preview-box').classList.add('hidden');
+    };
+
+    window.handleImageFileUpload = function(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxDim = 550;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          document.getElementById('prod-image-url').value = dataUrl;
+          previewProductImage(dataUrl);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.handleProductSubmit = function(e) {
+      e.preventDefault();
+      const id = document.getElementById('prod-id').value;
+      const name = document.getElementById('prod-name').value.trim();
+      const barcode = document.getElementById('prod-barcode').value.trim();
+      const price = parseFloat(document.getElementById('prod-price').value) || 0;
+      const oldPriceRaw = document.getElementById('prod-old-price').value;
+      const oldPrice = oldPriceRaw ? parseFloat(oldPriceRaw) : null;
+      const category = document.getElementById('prod-category').value.trim() || 'عام';
+      const inStock = document.getElementById('prod-available').value === 'true';
+      const image = document.getElementById('prod-image-url').value.trim();
+      const description = document.getElementById('prod-desc').value.trim();
+
+      if (id) {
+        const idx = appState.products.findIndex(p => p.id === id);
+        if (idx > -1) {
+          appState.products[idx] = { ...appState.products[idx], name, barcode, price, oldPrice, category, inStock, image, description };
+        }
+        showToast('تم تعديل المنتج', 'success');
+      } else {
+        appState.products.unshift({
+          id: 'p-' + Date.now(),
+          barcode,
+          name,
+          price,
+          oldPrice,
+          category,
+          inStock,
+          image,
+          description,
+          createdAt: Date.now()
+        });
+        showToast('تمت إضافة المنتج', 'success');
+      }
+
+      persistState();
+      closeProductModal();
+      renderAdminTable();
+      renderStorefront();
+    };
+
+    window.confirmDeleteProduct = function(id) {
+      const prod = appState.products.find(p => p.id === id);
+      if (!prod) return;
+      openConfirmDialog('حذف المنتج', `هل تريد حذف "${prod.name}"؟`, () => {
+        appState.products = appState.products.filter(p => p.id !== id);
+        cart = cart.filter(c => c.id !== id);
+        persistState();
+        renderAdminTable();
+        renderStorefront();
+        renderCart();
+        showToast('تم حذف المنتج', 'success');
+      });
+    };
+
+    // =========================================================
+    // CSV / EXCEL SYNC
+    // =========================================================
+    window.exportProductsCSV = function() {
+      const headers = ['barcode', 'name', 'category', 'price', 'oldPrice', 'inStock', 'description'];
+      const esc = (v) => {
+        if (v === null || v === undefined) return '';
+        const s = String(v);
+        return (s.includes(',') || s.includes('"') || s.includes('\n')) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const rows = appState.products.map(p => [
+        esc(p.barcode || ''), esc(p.name || ''), esc(p.category || 'عام'),
+        esc(p.price ?? 0), esc(p.oldPrice ?? ''), esc(p.inStock !== false ? '1' : '0'), esc(p.description || '')
+      ].join(','));
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `products-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('تم تصدير ملف CSV', 'success');
+    };
+
+    window.importProductsCSV = function(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const text = e.target.result.replace(/^\uFEFF/, '');
+          const lines = text.split(/\r?\n/).filter(l => l.trim());
+          if (lines.length < 2) return showToast('الملف فارغ', 'error');
+
+          const delimiter = lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',';
+          const headers = parseCSVLine(lines[0], delimiter).map(h => h.trim().toLowerCase());
+          let updated = 0, added = 0;
+
+          for (let i = 1; i < lines.length; i++) {
+            const cols = parseCSVLine(lines[i], delimiter);
+            const row = {};
+            headers.forEach((h, idx) => { row[h] = (cols[idx] || '').trim(); });
+
+            const barcode = row.barcode || row['الباركود'] || '';
+            const name = row.name || row['الاسم'] || row['اسم المادة'] || '';
+            const category = row.category || row['التصنيف'] || 'عام';
+            const price = parseFloat(row.price || row['السعر']);
+            const oldPriceRaw = row.oldprice || row['السعر السابق'] || '';
+            const oldPrice = oldPriceRaw ? parseFloat(oldPriceRaw) : null;
+            const inStockRaw = (row.instock || row['متوفر'] || '1').toLowerCase();
+            const inStock = !(inStockRaw === '0' || inStockRaw === 'false' || inStockRaw === 'لا');
+            const description = row.description || row['الوصف'] || '';
+
+            if (!name && !barcode) continue;
+
+            let existing = barcode ? appState.products.find(p => String(p.barcode).trim() === barcode) : null;
+            if (!existing && name) existing = appState.products.find(p => p.name.trim() === name);
+
+            if (existing) {
+              if (!isNaN(price)) existing.price = price;
+              if (name) existing.name = name;
+              if (category) existing.category = category;
+              existing.oldPrice = oldPrice;
+              existing.inStock = inStock;
+              if (description) existing.description = description;
+              updated++;
+            } else {
+              appState.products.unshift({
+                id: 'p-' + Date.now() + '-' + i,
+                barcode, name: name || `منتج ${barcode}`, category,
+                price: isNaN(price) ? 0 : price, oldPrice, inStock, description, image: '', createdAt: Date.now() + i
+              });
+              added++;
+            }
+          }
+          persistState();
+          renderAdminTable();
+          renderStorefront();
+          showToast(`تم تحديث ${updated} وإضافة ${added} منتج`, 'success');
+        } catch (err) {
+          showToast('خطأ في قراءة ملف CSV', 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file, 'UTF-8');
+    };
+
+    function parseCSVLine(line, delimiter = ',') {
+      const res = [];
+      let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if (ch === delimiter && !inQ) {
+          res.push(cur); cur = '';
+        } else cur += ch;
+      }
+      res.push(cur);
+      return res;
+    }
+
+    // =========================================================
+    // COUPONS & SETTINGS
+    // =========================================================
+    window.renderCouponsList = function() {
+      const container = document.getElementById('coupons-list-container');
+      if (!appState.coupons || appState.coupons.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-zinc-400">لا توجد كوبونات.</div>`;
+        return;
+      }
+      container.innerHTML = appState.coupons.map((c, idx) => `
+        <div class="p-4 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <span class="px-2.5 py-1 rounded-lg bg-zinc-100 font-mono font-bold text-xs">${escapeHtml(c.code)}</span>
+            <span class="text-xs font-bold text-zinc-800">خصم ${c.discount}%</span>
+            <span class="text-[11px] ${c.active ? 'text-brand-600' : 'text-zinc-400'}">${c.active ? 'مفعّل' : 'متوقف'}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="toggleCouponStatus(${idx})" class="text-xs font-bold text-zinc-600 hover:text-zinc-900">${c.active ? 'إيقاف' : 'تفعيل'}</button>
+            <button onclick="deleteCoupon(${idx})" class="text-xs font-bold text-rose-600">حذف</button>
+          </div>
+        </div>
+      `).join('');
+    };
+
+    window.handleAddCoupon = function(e) {
+      e.preventDefault();
+      const code = document.getElementById('new-coupon-code').value.trim().toUpperCase();
+      const discount = parseFloat(document.getElementById('new-coupon-discount').value);
+      if (!code || isNaN(discount) || discount <= 0 || discount >= 100) return;
+
+      const exists = appState.coupons.find(c => c.code === code);
+      if (exists) { exists.discount = discount; exists.active = true; }
+      else appState.coupons.push({ code, discount, active: true });
+
+      persistState();
+      e.target.reset();
+      renderCouponsList();
+      showToast('تم حفظ الكوبون', 'success');
+    };
+
+    window.toggleCouponStatus = function(idx) {
+      appState.coupons[idx].active = !appState.coupons[idx].active;
+      persistState();
+      renderCouponsList();
+    };
+
+    window.deleteCoupon = function(idx) {
+      appState.coupons.splice(idx, 1);
+      persistState();
+      renderCouponsList();
+    };
+
+    function populateSettingsForm() {
+      const s = appState.settings;
+      document.getElementById('setting-store-name').value = s.name || '';
+      document.getElementById('setting-whatsapp').value = s.whatsapp || '';
+      document.getElementById('setting-enable-secondary').checked = s.enableSecondaryCurrency !== false;
+      document.getElementById('setting-primary-currency').value = s.primaryCurrency || '$';
+      document.getElementById('setting-secondary-currency').value = s.secondaryCurrency || 'ل.س';
+      document.getElementById('setting-exchange-rate').value = s.exchangeRate || 15000;
+      document.getElementById('setting-delivery-fee').value = s.deliveryFee ?? 0;
+      document.getElementById('setting-admin-password').value = s.adminPassword || '1234';
+    }
+
+    window.handleSettingsSubmit = function(e) {
+      e.preventDefault();
+      appState.settings = {
+        name: document.getElementById('setting-store-name').value.trim() || 'متجري المميز',
+        whatsapp: document.getElementById('setting-whatsapp').value.trim(),
+        enableSecondaryCurrency: document.getElementById('setting-enable-secondary').checked,
+        primaryCurrency: document.getElementById('setting-primary-currency').value,
+        secondaryCurrency: document.getElementById('setting-secondary-currency').value,
+        exchangeRate: parseFloat(document.getElementById('setting-exchange-rate').value) || 1,
+        deliveryFee: parseFloat(document.getElementById('setting-delivery-fee').value) || 0,
+        adminPassword: document.getElementById('setting-admin-password').value.trim() || '1234'
+      };
+      persistState();
+      applySettingsToUI();
+      renderStorefront();
+      renderAdminTable();
+      renderCart();
+      showToast('تم حفظ الإعدادات', 'success');
+    };
+
+    // =========================================================
+    // EXPORT DEPLOYABLE INDEX.HTML
+    // =========================================================
+    window.exportDeployableHTML = function() {
+      try {
+        const dataScript = document.getElementById('store-initial-data');
+        dataScript.textContent = '\n' + JSON.stringify(appState, null, 2) + '\n  ';
+
+        const docClone = document.documentElement.cloneNode(true);
+        docClone.querySelector('#view-storefront')?.classList.remove('hidden');
+        docClone.querySelector('#view-admin-login')?.classList.add('hidden');
+        docClone.querySelector('#view-admin')?.classList.add('hidden');
+        const adminHeader = docClone.querySelector('#admin-header-controls');
+        if (adminHeader) { adminHeader.classList.add('hidden'); adminHeader.classList.remove('flex'); }
+        const backBtn = docClone.querySelector('#back-to-admin-btn');
+        if (backBtn) { backBtn.classList.add('hidden'); backBtn.classList.remove('flex'); }
+        docClone.querySelector('#cart-toggle-btn')?.classList.remove('hidden');
+        docClone.querySelector('#header-search-wrapper')?.classList.remove('hidden');
+        docClone.querySelector('#cart-drawer')?.classList.add('hidden');
+        docClone.querySelector('#product-details-modal')?.classList.add('hidden');
+
+        const fullHtml = '<!DOCTYPE html>\n' + docClone.outerHTML;
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('تم تنزيل ملف index.html المحدث', 'success');
+      } catch (err) {
+        showToast('حدث خطأ أثناء التصدير', 'error');
+      }
+    };
+
+    // =========================================================
+    // SHOPPING CART
+    // =========================================================
+    window.toggleCartDrawer = function(show) {
+      const drawer = document.getElementById('cart-drawer');
+      if (show) { renderCart(); drawer.classList.remove('hidden'); }
+      else drawer.classList.add('hidden');
+    };
+
+    window.toggleCouponBox = function() {
+      document.getElementById('cart-coupon-box').classList.toggle('hidden');
+    };
+
+    window.addToCart = function(productId) {
+      const prod = appState.products.find(p => p.id === productId);
+      if (!prod || prod.inStock === false) return;
+      const existing = cart.find(item => item.id === productId);
+      if (existing) existing.qty += 1;
+      else cart.push({ id: productId, qty: 1 });
+      renderCart();
+      showToast('أُضيف إلى السلة', 'success');
+    };
+
+    window.updateCartQty = function(productId, delta) {
+      const idx = cart.findIndex(item => item.id === productId);
+      if (idx === -1) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      renderCart();
+    };
+
+    window.applyCartCoupon = function() {
+      const codeInput = document.getElementById('cart-coupon-input').value.trim().toUpperCase();
+      const statusEl = document.getElementById('cart-coupon-status');
+      if (!codeInput) {
+        appliedCoupon = null;
+        statusEl.classList.add('hidden');
+        renderCart();
+        return;
+      }
+      const found = (appState.coupons || []).find(c => c.code.toUpperCase() === codeInput && c.active);
+      statusEl.classList.remove('hidden');
+      if (found) {
+        appliedCoupon = found;
+        statusEl.className = 'text-xs font-bold mt-1.5 text-brand-600';
+        statusEl.textContent = `تم تطبيق خصم ${found.discount}%`;
+      } else {
+        appliedCoupon = null;
+        statusEl.className = 'text-xs font-bold mt-1.5 text-rose-600';
+        statusEl.textContent = 'الكود غير صالح';
+      }
+      renderCart();
+    };
+
+    function renderCart() {
+      const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+      document.getElementById('cart-count-badge').textContent = totalItems;
+
+      const container = document.getElementById('cart-items-container');
+      const optionsBox = document.getElementById('cart-checkout-options');
+      const footer = document.getElementById('cart-footer');
+
+      if (cart.length === 0) {
+        container.innerHTML = `<div class="py-16 text-center text-xs text-zinc-400">سلة المشتريات فارغة</div>`;
+        optionsBox.classList.add('hidden');
+        footer.classList.add('hidden');
+        return;
+      }
+
+      optionsBox.classList.remove('hidden');
+      footer.classList.remove('hidden');
+
+      let subtotal = 0;
+      container.innerHTML = cart.map(item => {
+        const prod = appState.products.find(p => p.id === item.id);
+        if (!prod) return '';
+        const lineTotal = (Number(prod.price) || 0) * item.qty;
+        subtotal += lineTotal;
+
+        return `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-50 border border-zinc-200/70">
+            <div class="flex-1 min-w-0">
+              <h4 class="text-xs font-bold text-zinc-900 truncate">${escapeHtml(prod.name)}</h4>
+              <div class="text-xs font-bold text-zinc-600 mt-0.5">${formatPrimaryPrice(prod.price)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 bg-white border border-zinc-200 rounded-lg p-0.5">
+              <button onclick="updateCartQty('${prod.id}', 1)" class="w-6 h-6 rounded hover:bg-zinc-100 text-xs font-bold">+</button>
+              <span class="w-5 text-center text-xs font-extrabold">${item.qty}</span>
+              <button onclick="updateCartQty('${prod.id}', -1)" class="w-6 h-6 rounded hover:bg-zinc-100 text-xs font-bold">-</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const discountAmount = appliedCoupon ? (subtotal * (appliedCoupon.discount / 100)) : 0;
+      const deliveryMethod = document.querySelector('input[name="delivery-method"]:checked')?.value || 'pickup';
+      const deliveryFee = deliveryMethod === 'delivery' ? (Number(appState.settings.deliveryFee) || 0) : 0;
+
+      document.getElementById('delivery-details-fields').classList.toggle('hidden', deliveryMethod !== 'delivery');
+
+      const grandTotal = Math.max(0, subtotal - discountAmount + deliveryFee);
+      document.getElementById('cart-subtotal-text').textContent = formatPrimaryPrice(subtotal);
+
+      const discountRow = document.getElementById('cart-discount-row');
+      if (appliedCoupon && discountAmount > 0) {
+        discountRow.classList.remove('hidden');
+        document.getElementById('cart-discount-percent').textContent = appliedCoupon.discount;
+        document.getElementById('cart-discount-text').textContent = `- ${formatPrimaryPrice(discountAmount)}`;
+      } else {
+        discountRow.classList.add('hidden');
+      }
+
+      const deliveryRow = document.getElementById('cart-delivery-row');
+      if (deliveryMethod === 'delivery') {
+        deliveryRow.classList.remove('hidden');
+        document.getElementById('cart-delivery-text').textContent = formatPrimaryPrice(deliveryFee);
+      } else {
+        deliveryRow.classList.add('hidden');
+      }
+
+      document.getElementById('cart-total-primary').textContent = formatPrimaryPrice(grandTotal);
+      const secTotalEl = document.getElementById('cart-total-secondary');
+      if (appState.settings.enableSecondaryCurrency) {
+        secTotalEl.classList.remove('hidden');
+        secTotalEl.textContent = formatSecondaryPrice(grandTotal);
+      } else {
+        secTotalEl.classList.add('hidden');
+      }
+    }
+
+    window.checkoutViaWhatsApp = function() {
+      if (cart.length === 0) return;
+      const deliveryMethod = document.querySelector('input[name="delivery-method"]:checked')?.value || 'pickup';
+      const phone = document.getElementById('customer-phone').value.trim();
+      const address = document.getElementById('customer-address').value.trim();
+
+      if (deliveryMethod === 'delivery' && (!phone || !address)) {
+        showToast('يرجى إدخال الهاتف والعنوان للتوصيل', 'error');
+        return;
+      }
+
+      let subtotal = 0;
+      const lines = cart.map((item, idx) => {
+        const prod = appState.products.find(p => p.id === item.id);
+        if (!prod) return '';
+        const sub = (Number(prod.price) || 0) * item.qty;
+        subtotal += sub;
+        const codeTag = prod.barcode ? ` [${prod.barcode}]` : '';
+        return `${idx + 1}. ${prod.name}${codeTag} × ${item.qty} = ${formatPrimaryPrice(sub)}`;
+      }).filter(Boolean);
+
+      const discountAmount = appliedCoupon ? (subtotal * (appliedCoupon.discount / 100)) : 0;
+      const deliveryFee = deliveryMethod === 'delivery' ? (Number(appState.settings.deliveryFee) || 0) : 0;
+      const grandTotal = Math.max(0, subtotal - discountAmount + deliveryFee);
+
+      let msg = `طلب جديد من *${appState.settings.name}*:\n\n${lines.join('\n')}\n\n`;
+      if (appliedCoupon) msg += `• خصم (${appliedCoupon.code}): -${formatPrimaryPrice(discountAmount)}\n`;
+      if (deliveryMethod === 'delivery') {
+        msg += `• توصيل للمنزل: +${formatPrimaryPrice(deliveryFee)}\n• الهاتف: ${phone}\n• العنوان: ${address}\n`;
+      } else {
+        msg += `• استلام من المحل\n`;
+      }
+      msg += `\n*الإجمالي: ${formatPrimaryPrice(grandTotal)}*`;
+      if (appState.settings.enableSecondaryCurrency) {
+        msg += ` (${formatSecondaryPrice(grandTotal)})`;
+      }
+
+      const cleanPhone = (appState.settings.whatsapp || '').replace(/\D/g, '');
+      const waUrl = cleanPhone
+        ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(waUrl, '_blank');
+    };
+
+    // =========================================================
+    // UI HELPERS
+    // =========================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold transition-all duration-300 opacity-0 ${
+        type === 'success' ? 'bg-zinc-900 text-white' : 'bg-rose-600 text-white'
+      }`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
+
+    function openConfirmDialog(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      const cleanup = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => { cleanup(); onConfirm(); };
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
