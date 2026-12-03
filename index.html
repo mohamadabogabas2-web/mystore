@@ -5,10 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>متجري | تسوق بسهولة</title>
   <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 
-  <!-- Custom AJ Store Icon (Favicon & App Icon) -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='56' fill='%23ffffff' stroke='%230f172a' stroke-width='7'/%3E%3Cpath d='M32 82 L49 36 L66 82 M37 68 L61 68' fill='none' stroke='%230f172a' stroke-width='8.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M78 36 L78 72 C78 82 65 86 58 78' fill='none' stroke='%230f172a' stroke-width='8.5' stroke-linecap='round'/%3E%3Cpath d='M30 63 Q55 61 78 36' fill='none' stroke='%23f97316' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='28' fill='%23ffffff'/%3E%3Ccircle cx='60' cy='60' r='48' fill='%23ffffff' stroke='%230f172a' stroke-width='6'/%3E%3Cpath d='M35 79 L49 39 L63 79 M39 67 L59 67' fill='none' stroke='%230f172a' stroke-width='7.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M75 39 L75 70 C75 79 64 82 58 75' fill='none' stroke='%230f172a' stroke-width='7.5' stroke-linecap='round'/%3E%3Cpath d='M33 62 Q55 60 75 39' fill='none' stroke='%23f97316' stroke-width='6.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <!-- Dynamic PNG Icons & Web App Manifest placeholders (populated on boot for Android PWA support) -->
+  <link id="dynamic-favicon" rel="icon" type="image/png" href="" />
+  <link id="dynamic-apple-icon" rel="apple-touch-icon" sizes="512x512" href="" />
+  <link id="dynamic-manifest" rel="manifest" href="" />
   
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -240,10 +244,17 @@
             </p>
           </div>
 
-          <button onclick="exportDeployableHTML()" class="px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2 shrink-0">
-            <i class="fa-solid fa-cloud-arrow-up"></i>
-            <span>حفظ وتنزيل index.html للرفع</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button onclick="downloadAppIconPNG()" class="px-4 py-3 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-bold transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-image text-orange-500"></i>
+              <span>تنزيل أيقونة التطبيق PNG</span>
+            </button>
+
+            <button onclick="exportDeployableHTML()" class="px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+              <span>حفظ وتنزيل index.html للرفع</span>
+            </button>
+          </div>
         </div>
 
         <!-- Admin Tabs -->
@@ -919,6 +930,106 @@
     let pendingCustomerRegistration = null;
     let otpResendTimer = null;
 
+    // =========================================================
+    // ANDROID & PWA PNG ICON GENERATOR (512x512 & 192x192)
+    // =========================================================
+    function generateAJIconPNG(size = 512) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const s = size / 120;
+
+      // Solid white background for Android adaptive icon clarity
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, size, size);
+
+      // Outer navy circle
+      ctx.beginPath();
+      ctx.arc(60 * s, 60 * s, 50 * s, 0, Math.PI * 2);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 6.5 * s;
+      ctx.stroke();
+
+      // Letter A
+      ctx.beginPath();
+      ctx.moveTo(33 * s, 81 * s);
+      ctx.lineTo(49 * s, 37 * s);
+      ctx.lineTo(65 * s, 81 * s);
+      ctx.moveTo(38 * s, 67 * s);
+      ctx.lineTo(60 * s, 67 * s);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 8 * s;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      // Letter J
+      ctx.beginPath();
+      ctx.moveTo(77 * s, 37 * s);
+      ctx.lineTo(77 * s, 71 * s);
+      ctx.bezierCurveTo(77 * s, 81 * s, 65 * s, 85 * s, 58 * s, 77 * s);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 8 * s;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Orange swoosh
+      ctx.beginPath();
+      ctx.moveTo(31 * s, 62 * s);
+      ctx.quadraticCurveTo(55 * s, 60 * s, 77 * s, 37 * s);
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 6.5 * s;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      return canvas.toDataURL('image/png');
+    }
+
+    function setupAndroidPWAIcons() {
+      try {
+        const icon192 = generateAJIconPNG(192);
+        const icon512 = generateAJIconPNG(512);
+
+        const favicon = document.getElementById('dynamic-favicon');
+        const appleIcon = document.getElementById('dynamic-apple-icon');
+        const manifestLink = document.getElementById('dynamic-manifest');
+
+        if (favicon) favicon.href = icon192;
+        if (appleIcon) appleIcon.href = icon512;
+
+        const storeName = appState.settings.name || 'StoreAJ';
+        const manifestObj = {
+          name: storeName,
+          short_name: storeName,
+          start_url: window.location.href.split('#')[0],
+          display: 'standalone',
+          background_color: '#ffffff',
+          theme_color: '#0f172a',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+
+        const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        if (manifestLink) {
+          manifestLink.href = URL.createObjectURL(blob);
+        }
+      } catch (e) {
+        console.error('Icon setup error:', e);
+      }
+    }
+
+    window.downloadAppIconPNG = function() {
+      const png512 = generateAJIconPNG(512);
+      const a = document.createElement('a');
+      a.href = png512;
+      a.download = 'StoreAJ-icon-512x512.png';
+      a.click();
+      showToast('تم تنزيل أيقونة التطبيق PNG بحجم 512×512', 'success');
+    };
+
     function loadCustomerAccount() {
       try {
         const raw = localStorage.getItem(CUSTOMER_STORAGE_KEY);
@@ -1050,6 +1161,7 @@
         delLabel.textContent = `+ ${formatPrimaryPrice(s.deliveryFee || 0)}`;
       }
       updateCustomerHeaderUI();
+      setupAndroidPWAIcons();
     }
 
     window.goToStorefront = function() {
