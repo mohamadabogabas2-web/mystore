@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>متجري | تسوق بسهولة</title>
   <meta name="theme-color" content="#0f172a" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -305,7 +308,8 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 class="text-lg sm:text-xl font-extrabold text-zinc-900">لوحة إدارة المتجر</h2>
-          <!-- Top Admin Header & Export HTML Button -->
+            <p class="text-xs text-zinc-400 mt-0.5">عدّل الأسعار والمنتجات أو انشر سحابياً أو نزّل ملف index.html لرفعه على GitHub</p>
+          </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
             <button onclick="syncStateToCloud()" class="px-4 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
               <i class="fa-solid fa-rotate"></i>
@@ -989,7 +993,7 @@
        MODAL: CUSTOMER LOGIN / ACCOUNT & REORDER HISTORY
   ========================================================= -->
   <div id="customer-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-900/50 backdrop-blur-xs p-4 overflow-y-auto">
-    <div onclick="closeCustomerModal()" class="absolute inset-0"></div>
+    <div onclick="closeCustomerModal()" class="fixed inset-0"></div>
     <div class="relative bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 my-8 border border-zinc-100 z-10">
       <button onclick="closeCustomerModal()" class="absolute top-4 left-4 w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-600 flex items-center justify-center transition">
         <i class="fa-solid fa-xmark text-xs"></i>
@@ -1117,6 +1121,7 @@
   ========================================================= -->
   <script id="store-initial-data" type="application/json">
 {
+  "buildVersion": "2026.12.04.2",
   "settings": {
     "name": "متجري المميز",
     "primaryCurrency": "$",
@@ -1217,15 +1222,35 @@
     const STORAGE_KEY = 'minimal_store_state_v1';
     const WISHLIST_STORAGE_KEY = 'minimal_store_wishlist_v1';
 
-    function loadInitialState() {
+    function getEmbeddedData() {
       const embeddedScript = document.getElementById('store-initial-data');
-      let embeddedData = { settings: {}, coupons: [], ordersLog: [], products: [] };
       try {
-        embeddedData = JSON.parse(embeddedScript.textContent.trim());
+        return JSON.parse(embeddedScript.textContent.trim());
       } catch (e) {
-        console.error('Error parsing embedded initial data', e);
+        return { buildVersion: '2026.12.04.2', settings: {}, coupons: [], ordersLog: [], products: [] };
       }
+    }
 
+    function enforceFreshBuildCache() {
+      const embedded = getEmbeddedData();
+      const currentBuild = String(embedded.buildVersion || '1');
+      const seenBuildKey = 'mystore_seen_build_v1';
+      try {
+        const lastSeenBuild = localStorage.getItem(seenBuildKey);
+        if (lastSeenBuild && lastSeenBuild !== currentBuild) {
+          localStorage.removeItem(STORAGE_KEY);
+          if ('caches' in window) {
+            caches.keys().then(keys => keys.forEach(k => caches.delete(k))).catch(() => {});
+          }
+        }
+        localStorage.setItem(seenBuildKey, currentBuild);
+      } catch (e) {}
+    }
+
+    enforceFreshBuildCache();
+
+    function loadInitialState() {
+      const embeddedData = getEmbeddedData();
       try {
         const localRaw = localStorage.getItem(STORAGE_KEY);
         if (localRaw) {
@@ -1267,9 +1292,6 @@
     let pendingCustomerRegistration = null;
     let otpResendTimer = null;
 
-    // =========================================================
-    // PWA NATIVE INSTALL PROMPT & APP DOWNLOAD MODAL
-    // =========================================================
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPWAInstallPrompt = e;
@@ -1340,9 +1362,6 @@
       document.body.removeChild(tempInput);
     };
 
-    // =========================================================
-    // WISHLIST (FAVORITES) MANAGEMENT
-    // =========================================================
     function saveWishlist() {
       try {
         localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlistIds));
@@ -1378,9 +1397,6 @@
       renderStorefront();
     };
 
-    // =========================================================
-    // RATINGS & REVIEWS HELPERS
-    // =========================================================
     function getProductRatingStats(prod) {
       const revs = Array.isArray(prod.reviews) ? prod.reviews : [];
       if (revs.length === 0) return { avg: 0, count: 0 };
@@ -1427,9 +1443,6 @@
       showToast('شكراً لتقييمك! تم نشر رأيك بنجاح', 'success');
     };
 
-    // =========================================================
-    // EFFECTIVE PRODUCT PRICE & STOCK STATUS
-    // =========================================================
     function getEffectiveProductPrices(prod) {
       const basePrice = Number(prod.price) || 0;
       const seasonalPct = Math.min(90, Math.max(0, Number(appState.settings.storewideDiscount) || 0));
@@ -1454,9 +1467,6 @@
       return prod.inStock === false ? 'out_of_stock' : 'in_stock';
     }
 
-    // =========================================================
-    // ANDROID & PWA PNG ICON GENERATOR (512x512 & 192x192)
-    // =========================================================
     function generateAJIconPNG(size = 512) {
       const canvas = document.createElement('canvas');
       canvas.width = size;
@@ -1662,9 +1672,7 @@
         if (window.location.hash !== '#admin') {
           renderStorefront();
         }
-      } catch (e) {
-        // Keep cached/embedded state silently if offline or unconfigured
-      }
+      } catch (e) {}
     }
 
     function applyGlobalBranding() {
@@ -1678,7 +1686,6 @@
       if (footerName) footerName.textContent = storeName;
       if (splashName) splashName.textContent = storeName;
 
-      // Top Promo Bar
       const promoBar = document.getElementById('promo-announcement-bar');
       const promoText = document.getElementById('promo-announcement-text');
       if (promoBar && promoText) {
@@ -1805,9 +1812,6 @@
       updateStoreHoursAndFloatingWA();
     }
 
-    // =========================================================
-    // CUSTOMER ACCOUNT, SMS OTP & 1-CLICK REORDER
-    // =========================================================
     function getCustomerFullName(cust) {
       if (!cust) return '';
       if (cust.firstName || cust.lastName) {
@@ -2095,9 +2099,6 @@
       `).join('');
     }
 
-    // =========================================================
-    // STOREFRONT RENDERING, SORTING, WISHLIST & DETAILS MODAL
-    // =========================================================
     window.selectCategory = function(cat) {
       selectedCategory = cat;
       renderStorefront();
@@ -2387,7 +2388,6 @@
             </div>
           </div>
 
-          <!-- Star Ratings & Customer Reviews Section -->
           <div class="pt-4 border-t border-zinc-100 space-y-3">
             <h4 class="text-xs font-extrabold text-zinc-800">آراء وتقييمات الزبائن (${reviews.length})</h4>
 
@@ -2464,9 +2464,6 @@
       document.body.removeChild(tempInput);
     };
 
-    // =========================================================
-    // ADMIN DASHBOARD LOGIC & FULL JSON BACKUP / RESTORE
-    // =========================================================
     window.switchAdminTab = function(tabName) {
       ['products', 'orders', 'coupons', 'settings'].forEach(t => {
         const panel = document.getElementById(`admin-tab-${t}`);
@@ -2752,7 +2749,6 @@
       renderAdminDashboard();
     };
 
-    // Admin Orders Log & Popular Products
     function renderAdminOrdersAndPopular() {
       const topList = document.getElementById('admin-top-products-list');
       const ordersList = document.getElementById('admin-orders-list');
@@ -2803,7 +2799,6 @@
       });
     };
 
-    // Coupons & Settings
     window.handleAddCoupon = function(e) {
       e.preventDefault();
       const code = document.getElementById('new-coupon-code').value.trim().toUpperCase();
@@ -2894,9 +2889,6 @@
       showToast('تم حفظ الإعدادات بنجاح', 'success');
     };
 
-    // =========================================================
-    // FULL JSON BACKUP & RESTORE
-    // =========================================================
     window.exportFullBackupJSON = function() {
       try {
         const backupPayload = {
@@ -2959,9 +2951,6 @@
       reader.readAsText(file);
     };
 
-    // =========================================================
-    // CSV EXPORT & IMPORT
-    // =========================================================
     window.exportProductsCSV = function() {
       const headers = ['id', 'barcode', 'name', 'category', 'price', 'oldPrice', 'stockStatus', 'options', 'image', 'description'];
       const rows = appState.products.map(p => [
@@ -3092,15 +3081,13 @@
       reader.readAsText(file, 'utf-8');
     };
 
-    // =========================================================
-    // EXPORT DEPLOYABLE SINGLE-FILE HTML
-    // =========================================================
     window.exportDeployableHTML = function() {
       try {
         const cloneDoc = document.documentElement.cloneNode(true);
         const dataScript = cloneDoc.querySelector('#store-initial-data');
         if (dataScript) {
           const exportPayload = {
+            buildVersion: String(Date.now()),
             settings: appState.settings,
             coupons: appState.coupons,
             ordersLog: appState.ordersLog,
@@ -3124,9 +3111,6 @@
       }
     };
 
-    // =========================================================
-    // CART, COUPONS, DELIVERY & WHATSAPP CHECKOUT
-    // =========================================================
     window.toggleCartDrawer = function(open) {
       const drawer = document.getElementById('cart-drawer');
       if (open) {
@@ -3429,9 +3413,6 @@
       window.open(waUrl, '_blank');
     };
 
-    // =========================================================
-    // STORE WORKING HOURS, FLOATING WHATSAPP & FORMATTING HELPERS
-    // =========================================================
     function isStoreCurrentlyOpen() {
       const mode = appState.settings.hoursMode || 'auto';
       if (mode === 'hidden') return null;
