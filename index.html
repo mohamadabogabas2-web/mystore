@@ -168,14 +168,27 @@
 
       <!-- Navigation & Actions -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <a
+          id="header-direct-download-btn"
+          href="https://github.com/mohamadabogabas2-web/mystore/releases/latest/download/app-release.apk"
+          download
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition"
+          title="تحميل التطبيق مباشرة"
+        >
+          <span>⬇️</span>
+          <span class="hidden sm:inline">تحميل مباشر</span>
+        </a>
+
         <button
           type="button"
           onclick="openAppDownloadModal()"
           class="px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center gap-1.5 transition"
-          title="تحميل التطبيق"
+          title="خيارات التثبيت والتحميل"
         >
           <span>📲</span>
-          <span class="hidden sm:inline">تحميل التطبيق</span>
+          <span class="hidden lg:inline">تثبيت التطبيق</span>
         </button>
 
         <button
@@ -232,11 +245,48 @@
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        <a
+          id="hero-direct-download-btn"
+          href="https://github.com/mohamadabogabas2-web/mystore/releases/latest/download/app-release.apk"
+          download
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm shadow transition flex items-center gap-1.5"
+        >
+          <span>⬇️</span>
+          <span>تحميل مباشر للتطبيق</span>
+        </a>
         <button type="button" onclick="openAppDownloadModal()" class="px-4 py-2.5 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 font-extrabold text-xs sm:text-sm shadow transition">
-          📲 تثبيت التطبيق
+          📲 طريقة التثبيت
         </button>
         <button type="button" onclick="forceHardRefreshStore()" class="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm transition">
-          🔄 تحديث البيانات
+          🔄 تحديث الصفحة
+        </button>
+      </div>
+    </section>
+
+    <!-- Direct Download Highlight Strip -->
+    <section class="bg-white border border-emerald-200 rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="text-xs sm:text-sm font-black text-emerald-900">⬇️ رابط التحميل المباشر لتطبيق الأندرويد</div>
+        <div id="direct-download-url-preview" class="text-[11px] font-mono bg-slate-100 text-slate-700 px-3 py-1.5 rounded-xl break-all select-all"></div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
+        <a
+          id="banner-direct-download-btn"
+          href="https://github.com/mohamadabogabas2-web/mystore/releases/latest/download/app-release.apk"
+          download
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex-1 sm:flex-initial text-center px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition"
+        >
+          تحميل مباشر الآن
+        </a>
+        <button type="button" onclick="copyDirectDownloadLink()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs transition">
+          🔗 نسخ الرابط
+        </button>
+        <button type="button" onclick="copyStoreLink()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
+          📋 نسخ رابط المتجر
         </button>
       </div>
     </section>
@@ -633,6 +683,7 @@
   ========================================================= -->
   <script>
     const STORAGE_KEY = 'aj_store_state_v1';
+    const DEFAULT_DIRECT_APK_URL = 'https://github.com/mohamadabogabas2-web/mystore/releases/latest/download/app-release.apk';
 
     const DEFAULT_STATE = {
       settings: {
@@ -642,7 +693,7 @@
         shippingFee: 4,
         promoText: 'توصيل مجاني للطلبات فوق 50$ — اطلب الآن عبر واتساب!',
         hoursText: 'يومياً من 09:00 صباحاً حتى 11:00 مساءً',
-        apkUrl: '',
+        apkUrl: DEFAULT_DIRECT_APK_URL,
         isOpen: true,
         showFloatingWhatsApp: true,
         firebaseUrl: ''
@@ -1411,46 +1462,91 @@
         return;
       }
 
-      product.reviews = product.reviews || [];
-      product.reviews.unshift({ id: 'rev-' + Date.now(), author, stars, comment });
+      if (!Array.isArray(product.reviews)) {
+        product.reviews = [];
+      }
+      product.reviews.unshift({
+        id: 'r-' + Date.now(),
+        author,
+        stars,
+        comment
+      });
+
       saveState();
-      document.getElementById('review-comment').value = '';
+      const commentInput = document.getElementById('review-comment');
+      if (commentInput) commentInput.value = '';
       renderModalReviews(product);
       renderProductsGrid();
       showToast('شكراً لتقييمك ⭐');
     });
 
     function renderRelatedProducts(currentProduct) {
-      const wrap = document.getElementById('modal-related-products');
-      if (!wrap) return;
+      const container = document.getElementById('modal-related-products');
+      if (!container) return;
       const related = state.products
         .filter((p) => p.id !== currentProduct.id)
-        .sort((a, b) => (a.category === currentProduct.category ? -1 : 1))
+        .sort((a, b) => (a.category === currentProduct.category ? -1 : 1) - (b.category === currentProduct.category ? -1 : 1))
         .slice(0, 3);
 
-      wrap.innerHTML = related
+      if (!related.length) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = related
         .map(
           (p) => `
-          <button type="button" onclick="openProductModal('${p.id}')" class="text-right p-2 rounded-xl border border-slate-200 hover:border-indigo-400 transition space-y-1.5 bg-white">
-            <img src="${p.image || 'https://placehold.co/300x300'}" alt="${p.name}" class="w-full aspect-square object-cover rounded-lg" />
+          <div onclick="openProductModal('${p.id}')" class="p-2 rounded-xl border border-slate-200 hover:border-indigo-300 bg-slate-50/70 cursor-pointer transition space-y-1">
+            <img src="${p.image || 'https://placehold.co/200x200'}" alt="${p.name}" class="w-full aspect-square rounded-lg object-cover" />
             <div class="text-[11px] font-extrabold text-slate-800 truncate">${p.name}</div>
             <div class="text-[11px] font-bold text-indigo-600">$${Number(p.price).toFixed(2)}</div>
-          </button>
+          </div>
         `
         )
         .join('');
     }
 
-    function openAppDownloadModal() {
-      const modal = document.getElementById('app-download-modal');
-      const apkWrap = document.getElementById('apk-download-action-wrap');
-      const apkLink = document.getElementById('apk-download-link');
-      if (state.settings.apkUrl && state.settings.apkUrl.trim()) {
-        apkLink.href = state.settings.apkUrl.trim();
-        apkWrap.classList.remove('hidden');
-      } else {
-        apkWrap.classList.add('hidden');
+    function getDirectDownloadUrl() {
+      const raw = (state.settings.apkUrl || '').trim() || DEFAULT_DIRECT_APK_URL;
+      const driveMatch = raw.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+      if (driveMatch && driveMatch[1]) {
+        return `https://drive.google.com/uc?export=download&id=${driveMatch[1]}`;
       }
+      return raw;
+    }
+
+    function syncDownloadButtonsUI() {
+      const directUrl = getDirectDownloadUrl();
+      const headerBtn = document.getElementById('header-direct-download-btn');
+      const heroBtn = document.getElementById('hero-direct-download-btn');
+      const bannerBtn = document.getElementById('banner-direct-download-btn');
+      const modalLink = document.getElementById('apk-download-link');
+      const modalWrap = document.getElementById('apk-download-action-wrap');
+      const previewEl = document.getElementById('direct-download-url-preview');
+
+      if (headerBtn) headerBtn.href = directUrl;
+      if (heroBtn) heroBtn.href = directUrl;
+      if (bannerBtn) bannerBtn.href = directUrl;
+      if (modalLink) modalLink.href = directUrl;
+      if (modalWrap) modalWrap.classList.remove('hidden');
+      if (previewEl) previewEl.textContent = directUrl;
+    }
+
+    function copyDirectDownloadLink() {
+      const url = getDirectDownloadUrl();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard
+          .writeText(url)
+          .then(() => showToast('تم نسخ رابط التحميل المباشر 🔗'))
+          .catch(() => fallbackCopy(url, 'تم نسخ رابط التحميل المباشر 🔗'));
+      } else {
+        fallbackCopy(url, 'تم نسخ رابط التحميل المباشر 🔗');
+      }
+    }
+
+    function openAppDownloadModal() {
+      syncDownloadButtonsUI();
+      const modal = document.getElementById('app-download-modal');
       modal?.classList.remove('hidden');
     }
 
@@ -1461,20 +1557,23 @@
     function copyStoreLink() {
       const url = window.location.href;
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(() => showToast('تم نسخ رابط المتجر')).catch(() => fallbackCopy(url));
+        navigator.clipboard
+          .writeText(url)
+          .then(() => showToast('تم نسخ رابط المتجر'))
+          .catch(() => fallbackCopy(url, 'تم نسخ رابط المتجر'));
       } else {
-        fallbackCopy(url);
+        fallbackCopy(url, 'تم نسخ رابط المتجر');
       }
     }
 
-    function fallbackCopy(text) {
+    function fallbackCopy(text, successMsg = 'تم النسخ') {
       const temp = document.createElement('textarea');
       temp.value = text;
       document.body.appendChild(temp);
       temp.select();
       try {
         document.execCommand('copy');
-        showToast('تم نسخ رابط المتجر');
+        showToast(successMsg);
       } catch (e) {
         showToast('تعذر النسخ تلقائياً', 'error');
       }
@@ -1652,7 +1751,7 @@
         shippingFee: Number(document.getElementById('set-shipping-fee').value || 0),
         promoText: document.getElementById('set-promo-text').value.trim(),
         hoursText: document.getElementById('set-hours-text').value.trim(),
-        apkUrl: document.getElementById('set-apk-url').value.trim(),
+        apkUrl: document.getElementById('set-apk-url').value.trim() || DEFAULT_DIRECT_APK_URL,
         isOpen: document.getElementById('set-store-open').value === 'true',
         firebaseUrl: document.getElementById('set-firebase-url').value.trim(),
         showFloatingWhatsApp: document.getElementById('set-floating-wa').checked
@@ -1714,12 +1813,14 @@
 
     function renderStore() {
       renderHeaderAndBanner();
+      syncDownloadButtonsUI();
       renderCategories();
       renderProductsGrid();
     }
 
     function renderAll() {
       renderHeaderAndBanner();
+      syncDownloadButtonsUI();
       renderCategories();
       renderProductsGrid();
       renderCartDrawer();
