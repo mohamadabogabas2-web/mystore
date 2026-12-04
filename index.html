@@ -825,11 +825,32 @@
 
       if (!endpoint) {
         if (statusEl) statusEl.textContent = 'الرجاء إدخال رابط قاعدة البيانات أولاً.';
+        showToast('أدخل رابط Firebase أولاً', 'warning');
+        return;
+      }
+
+      if (statusEl) statusEl.textContent = 'جاري اختبار الاتصال بقاعدة البيانات...';
+      try {
+        const res = await fetch(endpoint, { method: 'GET', cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (statusEl) statusEl.textContent = 'تم الاتصال بنجاح بقاعدة بيانات Firebase ✅';
+        showToast('الاتصال بـ Firebase ناجح ✅');
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'تعذر الاتصال، تحقق من الرابط وقواعد القراءة والكتابة ❌';
+        showToast('تعذر الاتصال بـ Firebase، تحقق من الرابط وقواعد القراءة', 'error');
+      }
+    }
+
     function isAdminRouteRequested() {
       try {
         const hash = (window.location.hash || '').toLowerCase();
         const params = new URLSearchParams(window.location.search || '');
-        return hash === '#admin' || params.get('admin') === '1' || params.get('mode') === 'admin';
+        return (
+          hash === '#admin' ||
+          hash.startsWith('#admin') ||
+          params.get('admin') === '1' ||
+          params.get('mode') === 'admin'
+        );
       } catch (e) {
         return false;
       }
@@ -838,6 +859,8 @@
     function setActiveView(view) {
       const storeView = document.getElementById('store-main-view');
       const adminView = document.getElementById('admin-panel-view');
+      if (!storeView || !adminView) return;
+
       if (view === 'admin') {
         storeView.classList.add('hidden');
         adminView.classList.remove('hidden');
