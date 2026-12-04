@@ -52,6 +52,12 @@
 
       <!-- أزرار الهيدر -->
       <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- زر تبديل عرض العملة -->
+        <button id="currencyToggleBtn" onclick="cycleCurrencyDisplayMode()" title="تبديل عرض العملة" class="px-2.5 sm:px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-extrabold flex items-center gap-1 transition">
+          <span>💱</span>
+          <span id="currencyModeLabel">$ + ل.س جديدة</span>
+        </button>
+
         <!-- زر تحديث البيانات الفوري -->
         <button onclick="forceManualSync()" title="تحديث المنتجات والأسعار" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition">
           <span id="syncIcon">🔄</span>
@@ -61,7 +67,7 @@
         <!-- زر التحميل المباشر للتطبيق -->
         <button id="headerDownloadBtn" onclick="triggerDirectAppDownload()" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition">
           <span>📲</span>
-          <span>تحميل مباشر</span>
+          <span class="hidden sm:inline">تحميل مباشر</span>
         </button>
 
         <!-- زر المفضلة -->
@@ -110,6 +116,10 @@
         <p id="heroSubtitle" class="text-slate-300 text-xs sm:text-sm max-w-xl">
           تصفح تشكيلتنا المتجددة يومياً، أضف منتجاتك إلى السلة، وأرسل طلبك بضغطة زر واحدة.
         </p>
+        <div id="exchangeRateBanner" class="inline-flex items-center gap-1.5 bg-white/10 text-amber-300 text-[11px] font-bold px-2.5 py-1 rounded-lg mt-1">
+          <span>💱 سعر الصرف المعتمد:</span>
+          <span id="exchangeRateBannerText">1 $ = 100 ل.س جديدة</span>
+        </div>
       </div>
       <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
         <button onclick="triggerDirectAppDownload()" class="flex-1 md:flex-none justify-center px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow transition">
@@ -184,7 +194,8 @@
           </div>
           <div class="text-left">
             <div id="modalProductPrice" class="text-xl font-black text-emerald-600">0 $</div>
-            <div id="modalProductOldPrice" class="text-xs text-slate-400 line-through hidden">0 $</div>
+            <div id="modalProductSecondaryPrice" class="text-xs font-extrabold text-amber-700 bg-amber-50 px-2 py-0.5 rounded mt-0.5">0 ل.س جديدة</div>
+            <div id="modalProductOldPrice" class="text-xs text-slate-400 line-through hidden mt-0.5">0 $</div>
           </div>
         </div>
 
@@ -261,7 +272,10 @@
         </div>
         <div class="flex justify-between text-base font-black text-slate-900 border-t border-slate-200 pt-1.5 mt-1">
           <span>الإجمالي النهائي:</span>
-          <span id="cartTotal">0 $</span>
+          <div class="text-left">
+            <div id="cartTotal">0 $</div>
+            <div id="cartTotalSecondary" class="text-xs font-extrabold text-amber-700">0 ل.س جديدة</div>
+          </div>
         </div>
       </div>
 
@@ -340,7 +354,7 @@
       <!-- تبويبات الإدارة -->
       <div class="flex border-b border-slate-200 bg-slate-50 px-4 pt-2 gap-2 overflow-x-auto">
         <button onclick="switchAdminTab('products')" id="tabBtnProducts" class="px-4 py-2.5 text-xs font-black border-b-2 border-slate-900 text-slate-900">📦 المنتجات</button>
-        <button onclick="switchAdminTab('settings')" id="tabBtnSettings" class="px-4 py-2.5 text-xs font-bold text-slate-500">⚙️ الإعدادات و Firebase</button>
+        <button onclick="switchAdminTab('settings')" id="tabBtnSettings" class="px-4 py-2.5 text-xs font-bold text-slate-500">⚙️ الإعدادات والعملات</button>
         <button onclick="switchAdminTab('coupons')" id="tabBtnCoupons" class="px-4 py-2.5 text-xs font-bold text-slate-500">🎟️ كوبونات الخصم</button>
       </div>
 
@@ -351,7 +365,7 @@
           <input type="hidden" id="editProductId" />
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input type="text" id="prodName" required placeholder="اسم المنتج *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-            <input type="number" step="0.01" id="prodPrice" required placeholder="السعر *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input type="number" step="0.01" id="prodPrice" required placeholder="السعر بالعملة الأساسية *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             <input type="number" step="0.01" id="prodOldPrice" placeholder="السعر القديم (اختياري)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -376,7 +390,7 @@
         <div id="adminProductsList" class="space-y-2"></div>
       </div>
 
-      <!-- محتوى تبويب الإعدادات و Firebase -->
+      <!-- محتوى تبويب الإعدادات والعملات -->
       <div id="adminTabSettings" class="hidden p-4 sm:p-6 space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -388,11 +402,11 @@
             <input type="text" id="setWhatsapp" placeholder="963900000000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">العملة:</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">العملة الأساسية:</label>
             <input type="text" id="setCurrency" placeholder="$" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">رسوم التوصيل:</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">رسوم التوصيل (بالعملة الأساسية):</label>
             <input type="number" step="0.01" id="setShippingFee" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
           <div>
@@ -403,6 +417,30 @@
             <label class="block text-xs font-bold text-slate-700 mb-1">شريط الإعلان العلوي:</label>
             <input type="text" id="setAnnouncement" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
+        </div>
+
+        <!-- إعدادات العملة الثانوية (الليرة السورية الجديدة) -->
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-black text-blue-950">💱 إعدادات العملة الثانوية (الليرة السورية الجديدة):</label>
+            <label class="flex items-center gap-1.5 text-xs font-extrabold text-blue-900 cursor-pointer">
+              <input type="checkbox" id="setSecondaryEnabled" class="w-4 h-4 accent-blue-600" />
+              <span>تفعيل عرض العملة الثانوية</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">رمز / اسم العملة الثانوية:</label>
+              <input type="text" id="setSecondaryCurrency" placeholder="ل.س جديدة" class="w-full px-3 py-2 rounded-xl border border-blue-300 bg-white text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">سعر الصرف (كم ل.س جديدة يساوي 1 من العملة الأساسية):</label>
+              <input type="number" step="0.01" id="setExchangeRate" placeholder="100" class="w-full px-3 py-2 rounded-xl border border-blue-300 bg-white text-sm" />
+            </div>
+          </div>
+          <p class="text-[11px] text-blue-800 font-semibold">
+            مثال: إذا كان سعر المنتج 25 $ وسعر الصرف 100، فسيظهر تلقائياً 2,500 ل.س جديدة.
+          </p>
         </div>
 
         <!-- رابط تحميل التطبيق المباشر (يدعم Google Drive, MediaFire, Dropbox, GitHub) -->
@@ -449,11 +487,14 @@
   <!-- بيانات المتجر الافتراضية المدمجة -->
   <script id="STORE_BOOTSTRAP_DATA" type="application/json">
   {
-    "buildVersion": "2026.12.04.7",
+    "buildVersion": "2026.12.04.8",
     "settings": {
       "storeName": "AJ Store",
       "whatsapp": "963900000000",
       "currency": "$",
+      "secondaryCurrencyEnabled": true,
+      "secondaryCurrency": "ل.س جديدة",
+      "exchangeRate": 100,
       "shippingFee": 3,
       "freeShippingMin": 50,
       "announcement": "أهلاً بكم في متجر AJ Store — اطلب الآن ويصلك بأسرع وقت!",
@@ -491,12 +532,13 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.04.7";
+    const STORE_BUILD_VERSION = "2026.12.04.8";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
     const ORDERS_KEY = "aj_store_orders_v3";
     const VERSION_KEY = "aj_store_build_ver";
+    const CURRENCY_MODE_KEY = "aj_store_currency_mode";
 
     let storeState = null;
     let cart = [];
@@ -505,6 +547,8 @@
     let showOnlyFavorites = false;
     let activeCoupon = null;
     let selectedModalOption = "";
+    // أوضاع العرض: 'both' (العملتين معاً), 'secondary' (الليرة السورية الجديدة فقط), 'primary' (العملة الأساسية فقط)
+    let currencyDisplayMode = localStorage.getItem(CURRENCY_MODE_KEY) || "both";
 
     // فحص وتحديث الإصدار التلقائي لتجاوز كاش المتصفح وتطبيق الأندرويد
     (function checkAutoBuildUpdate() {
@@ -527,7 +571,19 @@
       try {
         return JSON.parse(document.getElementById("STORE_BOOTSTRAP_DATA").textContent);
       } catch (e) {
-        return { settings: { storeName: "AJ Store", currency: "$", shippingFee: 0, freeShippingMin: 0 }, products: [], coupons: [] };
+        return {
+          settings: {
+            storeName: "AJ Store",
+            currency: "$",
+            secondaryCurrencyEnabled: true,
+            secondaryCurrency: "ل.س جديدة",
+            exchangeRate: 100,
+            shippingFee: 0,
+            freeShippingMin: 0
+          },
+          products: [],
+          coupons: []
+        };
       }
     }
 
@@ -541,6 +597,11 @@
           }
           if (!saved.settings.appDownloadUrl && boot.settings.appDownloadUrl) {
             saved.settings.appDownloadUrl = boot.settings.appDownloadUrl;
+          }
+          if (saved.settings.secondaryCurrencyEnabled === undefined) {
+            saved.settings.secondaryCurrencyEnabled = true;
+            saved.settings.secondaryCurrency = boot.settings.secondaryCurrency || "ل.س جديدة";
+            saved.settings.exchangeRate = boot.settings.exchangeRate || 100;
           }
           storeState = saved;
         } else {
@@ -556,6 +617,110 @@
 
     function saveLocalState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(storeState));
+    }
+
+    // دوال تنسيق العملة الأساسية والعملة الثانوية (الليرة السورية الجديدة)
+    function isSecondaryActive() {
+      const s = storeState?.settings || {};
+      return s.secondaryCurrencyEnabled !== false && Number(s.exchangeRate) > 0;
+    }
+
+    function formatPrimaryAmount(amount) {
+      const currency = storeState?.settings?.currency || "$";
+      const num = Number(amount || 0);
+      const formatted = Number.isInteger(num) ? num.toLocaleString("en-US") : num.toFixed(2);
+      return `${formatted} ${currency}`;
+    }
+
+    function formatSecondaryAmount(amount) {
+      const s = storeState?.settings || {};
+      const rate = Number(s.exchangeRate || 100);
+      const secLabel = s.secondaryCurrency || "ل.س جديدة";
+      const converted = Math.round(Number(amount || 0) * rate);
+      return `${converted.toLocaleString("en-US")} ${secLabel}`;
+    }
+
+    function renderDualPriceHTML(amount, oldAmount = null) {
+      const primaryStr = formatPrimaryAmount(amount);
+      if (!isSecondaryActive()) {
+        return `
+          <div>
+            <span class="font-black text-base text-emerald-600">${primaryStr}</span>
+            ${oldAmount ? `<span class="text-[11px] text-slate-400 line-through block">${formatPrimaryAmount(oldAmount)}</span>` : ''}
+          </div>
+        `;
+      }
+
+      const secondaryStr = formatSecondaryAmount(amount);
+
+      if (currencyDisplayMode === "secondary") {
+        return `
+          <div>
+            <span class="font-black text-sm sm:text-base text-emerald-600 block leading-tight">${secondaryStr}</span>
+            ${oldAmount ? `<span class="text-[11px] text-slate-400 line-through block">${formatSecondaryAmount(oldAmount)}</span>` : ''}
+          </div>
+        `;
+      }
+
+      if (currencyDisplayMode === "primary") {
+        return `
+          <div>
+            <span class="font-black text-base text-emerald-600 block leading-tight">${primaryStr}</span>
+            ${oldAmount ? `<span class="text-[11px] text-slate-400 line-through block">${formatPrimaryAmount(oldAmount)}</span>` : ''}
+          </div>
+        `;
+      }
+
+      // الوضع الافتراضي: عرض العملتين معاً
+      return `
+        <div>
+          <span class="font-black text-base text-emerald-600 block leading-tight">${primaryStr}</span>
+          <span class="text-[11px] font-extrabold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded inline-block mt-0.5">${secondaryStr}</span>
+          ${oldAmount ? `<span class="text-[10px] text-slate-400 line-through block mt-0.5">${formatPrimaryAmount(oldAmount)}</span>` : ''}
+        </div>
+      `;
+    }
+
+    function cycleCurrencyDisplayMode() {
+      const modes = ["both", "secondary", "primary"];
+      const nextIdx = (modes.indexOf(currencyDisplayMode) + 1) % modes.length;
+      currencyDisplayMode = modes[nextIdx];
+      localStorage.setItem(CURRENCY_MODE_KEY, currencyDisplayMode);
+      updateCurrencyToggleUI();
+      renderProducts();
+      if (!document.getElementById("cartModal").classList.contains("hidden")) {
+        renderCart();
+      }
+    }
+
+    function updateCurrencyToggleUI() {
+      const s = storeState?.settings || {};
+      const btn = document.getElementById("currencyToggleBtn");
+      const label = document.getElementById("currencyModeLabel");
+      const banner = document.getElementById("exchangeRateBanner");
+      const bannerText = document.getElementById("exchangeRateBannerText");
+
+      if (!isSecondaryActive()) {
+        btn.classList.add("hidden");
+        banner.classList.add("hidden");
+        return;
+      }
+
+      btn.classList.remove("hidden");
+      banner.classList.remove("hidden");
+      const primary = s.currency || "$";
+      const sec = s.secondaryCurrency || "ل.س جديدة";
+      const rate = Number(s.exchangeRate || 100).toLocaleString("en-US");
+
+      bannerText.textContent = `1 ${primary} = ${rate} ${sec}`;
+
+      if (currencyDisplayMode === "both") {
+        label.textContent = `${primary} + ${sec}`;
+      } else if (currencyDisplayMode === "secondary") {
+        label.textContent = sec;
+      } else {
+        label.textContent = primary;
+      }
     }
 
     // كسر الكاش وجلب أحدث البيانات من Firebase
@@ -582,7 +747,7 @@
           storeState = remoteData;
           saveLocalState();
           applyStoreUI();
-          if (!silent) showToast("✅ تم تحديث المنتجات والأسعار بنجاح!");
+          if (!silent) showToast("✅ تم تحديث المنتجات والأسعار وسعر الصرف!");
         }
       } catch (err) {
         if (!silent) showToast("⚠️ تعذر الاتصال بالسحابة، تأكد من الإنترنت.");
@@ -600,7 +765,6 @@
       const url = (rawUrl || "").trim();
       if (!url) return { directUrl: "", platform: "APK" };
 
-      // Google Drive
       if (url.includes("drive.google.com")) {
         const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
         if (match && match[1]) {
@@ -612,7 +776,6 @@
         return { directUrl: url, platform: "Google Drive" };
       }
 
-      // Dropbox
       if (url.includes("dropbox.com")) {
         let direct = url.replace("www.dropbox.com", "dl.dropboxusercontent.com");
         direct = direct.replace(/[?&]dl=0/, "?dl=1");
@@ -622,12 +785,10 @@
         return { directUrl: direct, platform: "Dropbox" };
       }
 
-      // MediaFire
       if (url.includes("mediafire.com")) {
         return { directUrl: url, platform: "MediaFire" };
       }
 
-      // GitHub Releases
       if (url.includes("github.com")) {
         return { directUrl: url, platform: "GitHub" };
       }
@@ -665,6 +826,7 @@
       document.getElementById("platformBadge").textContent = info.platform;
       document.getElementById("modalPlatformBadge").textContent = info.platform;
 
+      updateCurrencyToggleUI();
       updateBadges();
       renderCategories();
       renderProducts();
@@ -710,7 +872,6 @@
     function renderProducts() {
       const query = (document.getElementById("searchInput").value || "").trim().toLowerCase();
       const sortBy = document.getElementById("sortSelect").value;
-      const currency = storeState.settings?.currency || "$";
 
       let list = [...(storeState.products || [])];
 
@@ -766,11 +927,8 @@
                 <p class="text-xs text-slate-500 line-clamp-2 mt-1">${p.desc || ''}</p>
               </div>
               <div class="pt-1 flex items-center justify-between gap-2">
-                <div>
-                  <span class="font-black text-base text-emerald-600">${p.price} ${currency}</span>
-                  ${p.oldPrice ? `<span class="text-[11px] text-slate-400 line-through block">${p.oldPrice} ${currency}</span>` : ''}
-                </div>
-                <button onclick="quickAddToCart('${p.id}')" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition">
+                ${renderDualPriceHTML(p.price, p.oldPrice)}
+                <button onclick="quickAddToCart('${p.id}')" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition shrink-0">
                   + للسلة
                 </button>
               </div>
@@ -794,17 +952,25 @@
     function openProductModal(id) {
       const p = (storeState.products || []).find(item => item.id === id);
       if (!p) return;
-      const currency = storeState.settings?.currency || "$";
 
       document.getElementById("modalProductImg").src = p.image || "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80";
       document.getElementById("modalProductCategory").textContent = p.category || "عام";
       document.getElementById("modalProductName").textContent = p.name;
-      document.getElementById("modalProductPrice").textContent = `${p.price} ${currency}`;
+      document.getElementById("modalProductPrice").textContent = formatPrimaryAmount(p.price);
+
+      const secPriceEl = document.getElementById("modalProductSecondaryPrice");
+      if (isSecondaryActive()) {
+        secPriceEl.textContent = formatSecondaryAmount(p.price);
+        secPriceEl.classList.remove("hidden");
+      } else {
+        secPriceEl.classList.add("hidden");
+      }
+
       document.getElementById("modalProductDesc").textContent = p.desc || "";
 
       const oldPriceEl = document.getElementById("modalProductOldPrice");
       if (p.oldPrice) {
-        oldPriceEl.textContent = `${p.oldPrice} ${currency}`;
+        oldPriceEl.textContent = formatPrimaryAmount(p.oldPrice);
         oldPriceEl.classList.remove("hidden");
       } else {
         oldPriceEl.classList.add("hidden");
@@ -834,7 +1000,10 @@
       };
 
       document.getElementById("modalShareBtn").onclick = () => {
-        const text = `شاهد هذا المنتج في ${storeState.settings?.storeName || 'متجرنا'}: ${p.name} بسعر ${p.price} ${currency}\n${window.location.origin}${window.location.pathname}`;
+        const priceInfo = isSecondaryActive()
+          ? `${formatPrimaryAmount(p.price)} (${formatSecondaryAmount(p.price)})`
+          : formatPrimaryAmount(p.price);
+        const text = `شاهد هذا المنتج في ${storeState.settings?.storeName || 'متجرنا'}: ${p.name} بسعر ${priceInfo}\n${window.location.origin}${window.location.pathname}`;
         window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
       };
 
@@ -859,7 +1028,6 @@
         .slice(0, 3);
       const section = document.getElementById("relatedProductsSection");
       const grid = document.getElementById("relatedProductsGrid");
-      const currency = storeState.settings?.currency || "$";
 
       if (related.length === 0) {
         section.classList.add("hidden");
@@ -870,7 +1038,8 @@
         <div onclick="openProductModal('${r.id}')" class="cursor-pointer bg-slate-50 rounded-xl p-2 border border-slate-200 text-center">
           <img src="${r.image || ''}" class="w-full h-14 object-cover rounded-lg mb-1" />
           <div class="text-[11px] font-bold truncate">${r.name}</div>
-          <div class="text-[11px] font-black text-emerald-600">${r.price} ${currency}</div>
+          <div class="text-[11px] font-black text-emerald-600">${formatPrimaryAmount(r.price)}</div>
+          ${isSecondaryActive() ? `<div class="text-[10px] font-bold text-amber-700">${formatSecondaryAmount(r.price)}</div>` : ''}
         </div>
       `).join("");
     }
@@ -908,7 +1077,6 @@
     }
 
     function renderCart() {
-      const currency = storeState.settings?.currency || "$";
       const listEl = document.getElementById("cartItemsList");
 
       if (cart.length === 0) {
@@ -921,7 +1089,10 @@
             <div class="flex items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
               <div class="flex-1">
                 <div class="font-extrabold text-xs text-slate-900">${p.name} ${item.option ? `<span class="text-amber-600">(${item.option})</span>` : ''}</div>
-                <div class="text-xs font-bold text-emerald-600">${p.price} ${currency}</div>
+                <div class="text-xs font-bold text-emerald-600">
+                  ${formatPrimaryAmount(p.price)}
+                  ${isSecondaryActive() ? `<span class="text-[11px] text-amber-700 font-bold mr-1">(${formatSecondaryAmount(p.price)})</span>` : ''}
+                </div>
               </div>
               <div class="flex items-center gap-1.5">
                 <button onclick="changeCartQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-black text-xs">-</button>
@@ -949,7 +1120,7 @@
           shipping = 0;
           freeBar.textContent = "🎉 مبروك! حصلت على توصيل مجاني لهذا الطلب!";
         } else {
-          freeBar.textContent = `🚚 أضف منتجات بقيمة ${(freeMin - subtotal).toFixed(2)} ${currency} للحصول على توصيل مجاني!`;
+          freeBar.textContent = `🚚 أضف منتجات بقيمة ${formatPrimaryAmount(freeMin - subtotal)} للحصول على توصيل مجاني!`;
         }
       } else {
         freeBar.classList.add("hidden");
@@ -960,15 +1131,23 @@
       if (activeCoupon && subtotal > 0) {
         discount = (subtotal * activeCoupon.percent) / 100;
         discountRow.classList.remove("hidden");
-        document.getElementById("cartDiscount").textContent = `- ${discount.toFixed(2)} ${currency}`;
+        document.getElementById("cartDiscount").textContent = `- ${formatPrimaryAmount(discount)}`;
       } else {
         discountRow.classList.add("hidden");
       }
 
       const total = Math.max(0, subtotal - discount + shipping);
-      document.getElementById("cartSubtotal").textContent = `${subtotal.toFixed(2)} ${currency}`;
-      document.getElementById("cartShipping").textContent = `${shipping.toFixed(2)} ${currency}`;
-      document.getElementById("cartTotal").textContent = `${total.toFixed(2)} ${currency}`;
+      document.getElementById("cartSubtotal").textContent = formatPrimaryAmount(subtotal);
+      document.getElementById("cartShipping").textContent = formatPrimaryAmount(shipping);
+      document.getElementById("cartTotal").textContent = formatPrimaryAmount(total);
+
+      const secTotalEl = document.getElementById("cartTotalSecondary");
+      if (isSecondaryActive()) {
+        secTotalEl.textContent = formatSecondaryAmount(total);
+        secTotalEl.classList.remove("hidden");
+      } else {
+        secTotalEl.classList.add("hidden");
+      }
     }
 
     function changeCartQty(idx, delta) {
@@ -1011,18 +1190,18 @@
         return;
       }
 
-      const currency = storeState.settings?.currency || "$";
       let itemsText = "";
-
       cart.forEach((item, i) => {
         const p = (storeState.products || []).find(prod => prod.id === item.id);
         if (p) {
           const lineTotal = Number(p.price) * item.qty;
-          itemsText += `${i + 1}. ${p.name}${item.option ? ` (${item.option})` : ''} × ${item.qty} = ${lineTotal} ${currency}\n`;
+          const secPart = isSecondaryActive() ? ` (${formatSecondaryAmount(lineTotal)})` : "";
+          itemsText += `${i + 1}. ${p.name}${item.option ? ` (${item.option})` : ''} × ${item.qty} = ${formatPrimaryAmount(lineTotal)}${secPart}\n`;
         }
       });
 
-      const totalStr = document.getElementById("cartTotal").textContent;
+      const totalPrimary = document.getElementById("cartTotal").textContent;
+      const totalSecondary = isSecondaryActive() ? `\n💵 *المعادل بالعملة الثانوية:* ${document.getElementById("cartTotalSecondary").textContent}` : "";
       const storePhone = (storeState.settings?.whatsapp || "").replace(/[^0-9]/g, "");
 
       const message = `🛍️ *طلب جديد من ${storeState.settings?.storeName || 'المتجر'}*\n\n` +
@@ -1031,13 +1210,13 @@
         `📍 *العنوان:* ${address}\n` +
         (note ? `📝 *ملاحظة:* ${note}\n` : '') +
         `\n📦 *المنتجات:*\n${itemsText}\n` +
-        `💰 *الإجمالي النهائي:* ${totalStr}`;
+        `💰 *الإجمالي النهائي:* ${totalPrimary}${totalSecondary}`;
 
       const pastOrders = JSON.parse(localStorage.getItem(ORDERS_KEY) || "[]");
       pastOrders.unshift({
         date: new Date().toLocaleDateString("ar-EG"),
         items: [...cart],
-        total: totalStr
+        total: isSecondaryActive() ? `${totalPrimary} (${document.getElementById("cartTotalSecondary").textContent})` : totalPrimary
       });
       localStorage.setItem(ORDERS_KEY, JSON.stringify(pastOrders.slice(0, 15)));
 
@@ -1150,6 +1329,9 @@
       document.getElementById("setShippingFee").value = s.shippingFee ?? 0;
       document.getElementById("setFreeShippingMin").value = s.freeShippingMin ?? 0;
       document.getElementById("setAnnouncement").value = s.announcement || "";
+      document.getElementById("setSecondaryEnabled").checked = s.secondaryCurrencyEnabled !== false;
+      document.getElementById("setSecondaryCurrency").value = s.secondaryCurrency || "ل.س جديدة";
+      document.getElementById("setExchangeRate").value = s.exchangeRate ?? 100;
       document.getElementById("setAppDownloadUrl").value = s.appDownloadUrl || "";
       document.getElementById("setFirebaseUrl").value = s.firebaseUrl || "";
       updateDetectedPlatformPreview();
@@ -1181,12 +1363,16 @@
         shippingFee: Number(document.getElementById("setShippingFee").value || 0),
         freeShippingMin: Number(document.getElementById("setFreeShippingMin").value || 0),
         announcement: document.getElementById("setAnnouncement").value.trim(),
+        secondaryCurrencyEnabled: document.getElementById("setSecondaryEnabled").checked,
+        secondaryCurrency: document.getElementById("setSecondaryCurrency").value.trim() || "ل.س جديدة",
+        exchangeRate: Number(document.getElementById("setExchangeRate").value || 100),
         appDownloadUrl: document.getElementById("setAppDownloadUrl").value.trim(),
         firebaseUrl: document.getElementById("setFirebaseUrl").value.trim().replace(/\/+$/, "")
       };
       saveLocalState();
       applyStoreUI();
-      showToast("✅ تم حفظ الإعدادات بنجاح!");
+      renderAdminProductsList();
+      showToast("✅ تم حفظ الإعدادات وسعر الصرف بنجاح!");
     }
 
     async function testFirebaseConnection() {
@@ -1216,7 +1402,7 @@
       saveAdminSettings();
       const url = (storeState.settings?.firebaseUrl || "").trim().replace(/\/+$/, "");
       if (!url) {
-        alert("يرجى إدخال رابط Firebase في تبويب (الإعدادات و Firebase) أولاً، أو استخدم زر تنزيل index.html.");
+        alert("يرجى إدخال رابط Firebase في تبويب (الإعدادات والعملات) أولاً، أو استخدم زر تنزيل index.html.");
         switchAdminTab("settings");
         return;
       }
@@ -1231,7 +1417,7 @@
           body: JSON.stringify(storeState)
         });
         if (!res.ok) throw new Error("HTTP " + res.status);
-        showToast("☁️ تم نشر جميع التعديلات للزبائن فوراً!");
+        showToast("☁️ تم نشر جميع التعديلات وسعر الصرف للزبائن فوراً!");
       } catch (e) {
         alert("تعذر النشر إلى Firebase: " + e.message);
       } finally {
@@ -1309,14 +1495,17 @@
 
     function renderAdminProductsList() {
       const container = document.getElementById("adminProductsList");
-      const currency = storeState.settings?.currency || "$";
       container.innerHTML = (storeState.products || []).map(p => `
         <div class="flex items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
           <div class="flex items-center gap-3">
             <img src="${p.image || ''}" class="w-12 h-12 rounded-lg object-cover bg-slate-100" />
             <div>
               <div class="font-extrabold text-xs sm:text-sm">${p.name}</div>
-              <div class="text-xs text-slate-500">${p.category} • <span class="text-emerald-600 font-bold">${p.price} ${currency}</span></div>
+              <div class="text-xs text-slate-500">
+                ${p.category} •
+                <span class="text-emerald-600 font-bold">${formatPrimaryAmount(p.price)}</span>
+                ${isSecondaryActive() ? `<span class="text-amber-700 font-bold"> (${formatSecondaryAmount(p.price)})</span>` : ''}
+              </div>
             </div>
           </div>
           <div class="flex gap-1.5">
