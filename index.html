@@ -487,7 +487,7 @@
   <!-- بيانات المتجر الافتراضية المدمجة -->
   <script id="STORE_BOOTSTRAP_DATA" type="application/json">
   {
-    "buildVersion": "2026.12.04.8",
+    "buildVersion": "2026.12.04.9",
     "settings": {
       "storeName": "AJ Store",
       "whatsapp": "963900000000",
@@ -532,7 +532,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.04.8";
+    const STORE_BUILD_VERSION = "2026.12.04.9";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -796,21 +796,69 @@
       return { directUrl: url, platform: "APK مباشر" };
     }
 
+    function navigateToDownloadUrl(targetUrl) {
+      if (!targetUrl) return false;
+      try {
+        // إنشاء عنصر رابط مؤقت والنقر عليه لتفادي حظر النوافذ المنبثقة في متصفحات الجوال و WebView
+        const link = document.createElement("a");
+        link.href = targetUrl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        // كاحتياط إضافي إذا تجاهل WebView فتح نافذة جديدة ولم يغادر الصفحة
+        setTimeout(() => {
+          if (document.visibilityState === "visible" && window.location.href !== targetUrl) {
+            window.location.href = targetUrl;
+          }
+        }, 350);
+        return true;
+      } catch (e) {
+        window.location.href = targetUrl;
+        return true;
+      }
+    }
+
     function triggerDirectAppDownload() {
       const info = resolveDirectDownloadInfo(storeState?.settings?.appDownloadUrl);
       if (!info.directUrl) {
         openAppInstallModal();
         return;
       }
-      window.open(info.directUrl, "_blank");
+      navigateToDownloadUrl(info.directUrl);
     }
 
     function copyDirectAppLink() {
       const info = resolveDirectDownloadInfo(storeState?.settings?.appDownloadUrl);
       const linkToCopy = info.directUrl || window.location.href;
-      navigator.clipboard.writeText(linkToCopy).then(() => {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(linkToCopy).then(() => {
+          showToast("📋 تم نسخ الرابط بنجاح!");
+        }).catch(() => {
+          fallbackCopyText(linkToCopy);
+        });
+      } else {
+        fallbackCopyText(linkToCopy);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand("copy");
         showToast("📋 تم نسخ الرابط بنجاح!");
-      });
+      } catch (e) {
+        showToast("⚠️ تعذر النسخ تلقائياً");
+      }
+      document.body.removeChild(ta);
     }
 
     function applyStoreUI() {
@@ -1262,6 +1310,11 @@
     }
 
     function openAppInstallModal() {
+      const info = resolveDirectDownloadInfo(storeState?.settings?.appDownloadUrl);
+      const badge = document.getElementById("modalPlatformBadge");
+      if (badge) {
+        badge.textContent = info.directUrl ? info.platform : "غير مضبوط";
+      }
       document.getElementById("appInstallModal").classList.remove("hidden");
     }
 
