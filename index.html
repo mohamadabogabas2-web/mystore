@@ -489,10 +489,15 @@
 
           <!-- Free Firebase Cloud Sync Configuration -->
           <div class="p-4 rounded-xl bg-indigo-50/60 border border-indigo-200/80 space-y-2.5">
-            <h4 class="text-xs font-extrabold text-zinc-800 flex items-center gap-1.5">
-              <i class="fa-solid fa-cloud-bolt text-indigo-600 text-sm"></i>
-              <span>التحديث الفوري السحابي المجاني (Firebase Realtime Database)</span>
-            </h4>
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-xs font-extrabold text-zinc-800 flex items-center gap-1.5">
+                <i class="fa-solid fa-cloud-bolt text-indigo-600 text-sm"></i>
+                <span>التحديث الفوري السحابي المجاني (Firebase Realtime Database)</span>
+              </h4>
+              <button type="button" onclick="testFirebaseConnection()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition shrink-0">
+                اختبار الاتصال
+              </button>
+            </div>
             <p class="text-[11px] text-zinc-600 leading-relaxed">
               ضع رابط قاعدة البيانات المجانية من Firebase (ينتهي بـ <code class="bg-white px-1 rounded">firebaseio.com</code>) لتظهر أي تعديلات للأسعار أو المنتجات عند الزبائن وتطبيق الأندرويد <b>فوراً</b> بمجرد الضغط على <b>"نشر التعديلات فوراً للزبائن"</b> دون الحاجة لرفع ملف HTML على GitHub في كل مرة.
             </p>
@@ -1584,8 +1589,27 @@
     function getNormalizedFirebaseUrl() {
       const raw = (appState.settings.firebaseDbUrl || '').trim().replace(/\/+$/, '');
       if (!raw) return '';
+      if (raw.endsWith('.json')) return raw;
       return `${raw}/mystore_live_v1.json`;
     }
+
+    window.testFirebaseConnection = async function() {
+      const inputVal = (document.getElementById('setting-firebase-db-url')?.value || appState.settings.firebaseDbUrl || '').trim().replace(/\/+$/, '');
+      if (!inputVal) {
+        showToast('أدخل رابط قاعدة بيانات Firebase أولاً', 'error');
+        return;
+      }
+      appState.settings.firebaseDbUrl = inputVal;
+      persistState();
+      const endpoint = getNormalizedFirebaseUrl();
+      try {
+        const res = await fetch(endpoint, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        showToast('تم الاتصال بقاعدة بيانات Firebase بنجاح ✅', 'success');
+      } catch (e) {
+        showToast('تعذّر الاتصال بـ Firebase، تحقق من الرابط وقواعد القراءة/الكتابة', 'error');
+      }
+    };
 
     window.syncStateToCloud = async function() {
       const endpoint = getNormalizedFirebaseUrl();
