@@ -121,7 +121,7 @@
           إلغاء
         </button>
         <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition">
-          تكيد
+          تأكيد
         </button>
       </div>
     </div>
@@ -132,23 +132,26 @@
   ========================================================= -->
   <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-zinc-200/70">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="flex items-center justify-between h-16 gap-3">
+      <div class="flex items-center justify-between h-16 gap-2.5 sm:gap-3">
         
-        <!-- Store Name & Custom AJ Logo -->
-        <button onclick="goToStorefront()" class="flex items-center gap-2.5 text-right shrink-0 group">
-          <span class="w-10 h-10 rounded-full bg-white border border-zinc-200 shadow-2xs flex items-center justify-center overflow-hidden group-hover:scale-105 transition">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" class="w-8 h-8">
+        <!-- Store Name, Custom AJ Logo & Open/Closed Status -->
+        <button onclick="goToStorefront()" class="flex items-center gap-2 text-right shrink-0 group">
+          <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-zinc-200 shadow-2xs flex items-center justify-center overflow-hidden group-hover:scale-105 transition shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" class="w-7 h-7 sm:w-8 sm:h-8">
               <circle cx="60" cy="60" r="54" fill="#ffffff" stroke="#0f172a" stroke-width="7"/>
               <path d="M32 82 L49 36 L66 82 M37 68 L61 68" fill="none" stroke="#0f172a" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
               <path d="M78 36 L78 72 C78 82 65 86 58 78" fill="none" stroke="#0f172a" stroke-width="8.5" stroke-linecap="round"/>
               <path d="M30 63 Q55 61 78 36" fill="none" stroke="#f97316" stroke-width="7" stroke-linecap="round"/>
             </svg>
           </span>
-          <span id="header-store-name" class="text-lg font-extrabold text-zinc-900 tracking-tight">متجري المميز</span>
+          <div class="flex flex-col items-start">
+            <span id="header-store-name" class="text-base sm:text-lg font-extrabold text-zinc-900 tracking-tight leading-none">متجري المميز</span>
+            <span id="store-status-badge" class="hidden mt-1 inline-flex items-center gap-1 text-[10px] font-bold"></span>
+          </div>
         </button>
 
         <!-- Clean Search Bar (Storefront only) -->
-        <div id="header-search-wrapper" class="flex-1 max-w-md mx-2">
+        <div id="header-search-wrapper" class="flex-1 max-w-md mx-1 sm:mx-2">
           <div class="relative">
             <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs"></i>
             <input 
@@ -162,7 +165,7 @@
         </div>
 
         <!-- Right Actions -->
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <!-- Admin Header Controls (Hidden from customers) -->
           <div id="admin-header-controls" class="hidden items-center gap-2">
             <button onclick="goToStorefront()" class="px-3 py-1.5 rounded-full text-xs font-bold bg-zinc-100 hover:bg-zinc-200 text-zinc-700 transition">
@@ -179,10 +182,16 @@
             <span>الإدارة</span>
           </button>
 
+          <!-- Wishlist Button -->
+          <button id="wishlist-toggle-btn" onclick="selectCategory('__wishlist__')" class="relative p-2.5 rounded-full bg-zinc-100 hover:bg-rose-50 text-zinc-700 hover:text-rose-600 transition flex items-center justify-center" title="المفضلة">
+            <i class="fa-regular fa-heart text-sm"></i>
+            <span id="wishlist-count-badge" class="hidden min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold items-center justify-center -mr-1 -mt-2">0</span>
+          </button>
+
           <!-- Customer Account Button -->
-          <button id="customer-account-btn" onclick="openCustomerModal()" class="px-3 py-2 rounded-full bg-zinc-100 hover:bg-zinc-200/80 text-zinc-800 text-xs font-bold transition flex items-center gap-1.5">
+          <button id="customer-account-btn" onclick="openCustomerModal()" class="px-2.5 sm:px-3 py-2 rounded-full bg-zinc-100 hover:bg-zinc-200/80 text-zinc-800 text-xs font-bold transition flex items-center gap-1.5">
             <i class="fa-regular fa-user text-xs"></i>
-            <span id="customer-header-label">تسجيل الدخول</span>
+            <span id="customer-header-label" class="hidden sm:inline">تسجيل الدخول</span>
           </button>
 
           <!-- Minimal Cart Button -->
@@ -204,13 +213,25 @@
     ========================================================= -->
     <section id="view-storefront" class="space-y-6">
       
-      <!-- Horizontal Category Pills Bar (الكل، العروض، + التصنيفات) -->
-      <div class="flex items-center justify-between gap-4 border-b border-zinc-200/70 pb-3">
+      <!-- Horizontal Category Pills Bar + Sort Dropdown -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-200/70 pb-3">
         <div id="store-category-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar">
           <!-- Populated dynamically -->
         </div>
-        <div id="header-rate-pill" class="hidden sm:flex items-center gap-1.5 text-[11px] font-medium text-zinc-400 shrink-0">
-          <span id="header-rate-text">1 $ = 15,000 ل.س</span>
+        <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+          <div id="header-rate-pill" class="hidden md:flex items-center gap-1.5 text-[11px] font-medium text-zinc-400">
+            <span id="header-rate-text">1 $ = 15,000 ل.س</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-up-wide-short text-zinc-400 text-xs"></i>
+            <select id="store-sort-select" onchange="renderStorefront()" class="px-2.5 py-1.5 rounded-full bg-zinc-100 border border-transparent hover:border-zinc-300 text-xs font-bold text-zinc-700 outline-none cursor-pointer">
+              <option value="newest">الأحدث</option>
+              <option value="popular">الأكثر طلباً</option>
+              <option value="price_asc">السعر: من الأقل</option>
+              <option value="price_desc">السعر: من الأعلى</option>
+              <option value="rating">الأعلى تقييماً</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -221,8 +242,8 @@
 
       <!-- Minimal Empty State -->
       <div id="store-empty-state" class="hidden py-20 text-center">
-        <p class="text-sm font-bold text-zinc-700 mb-1">لا توجد منتجات مطابقة</p>
-        <p class="text-xs text-zinc-400 mb-4">جرّب البحث بكلمة أخرى أو اختر تصنيفاً مختلفاً</p>
+        <p id="store-empty-title" class="text-sm font-bold text-zinc-700 mb-1">لا توجد منتجات مطابقة</p>
+        <p id="store-empty-subtitle" class="text-xs text-zinc-400 mb-4">جرّب البحث بكلمة أخرى أو اختر تصنيفاً مختلفاً</p>
         <button onclick="resetStoreFilters()" class="px-4 py-2 rounded-full bg-zinc-900 text-white text-xs font-bold hover:bg-zinc-800 transition">
           عرض كل المنتجات
         </button>
@@ -279,7 +300,7 @@
           <div>
             <h2 class="text-lg sm:text-xl font-extrabold text-zinc-900">لوحة إدارة المتجر</h2>
             <p class="text-xs text-zinc-500 mt-0.5">
-              بعد تعديل الأسعار أو المنتجات أو العروض، اضغط على زر التصدير لتنزيل ملف <code class="bg-zinc-100 px-1.5 py-0.5 rounded text-zinc-700">index.html</code> جاهزاً للرفع.
+              بعد تعديل الأسعار أو المنتجات أو الإعدادات، اضغط على زر التصدير لتنزيل ملف <code class="bg-zinc-100 px-1.5 py-0.5 rounded text-zinc-700">index.html</code> جاهزاً للرفع.
             </p>
           </div>
 
@@ -308,7 +329,7 @@
             كوبونات الخصم
           </button>
           <button onclick="switchAdminTab('settings')" id="tab-btn-settings" class="px-4 py-2 rounded-xl text-xs font-bold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 transition whitespace-nowrap">
-            الإعدادات والخصم الموسمي
+            الإعدادات وأوقات العمل والنسخ الاحتياطي
           </button>
         </div>
       </div>
@@ -443,10 +464,10 @@
         </div>
       </div>
 
-      <!-- ADMIN TAB 3: SETTINGS & SEASONAL DISCOUNT -->
-      <div id="admin-tab-settings" class="hidden">
-        <form onsubmit="handleSettingsSubmit(event)" class="bg-white p-6 rounded-2xl border border-zinc-200/80 max-w-2xl space-y-5">
-          <h3 class="text-base font-extrabold text-zinc-900">إعدادات المتجر والعروض</h3>
+      <!-- ADMIN TAB 3: SETTINGS, WORKING HOURS & FULL JSON BACKUP -->
+      <div id="admin-tab-settings" class="hidden space-y-6 max-w-2xl">
+        <form onsubmit="handleSettingsSubmit(event)" class="bg-white p-6 rounded-2xl border border-zinc-200/80 space-y-5">
+          <h3 class="text-base font-extrabold text-zinc-900">إعدادات المتجر وأوقات العمل</h3>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -454,9 +475,40 @@
               <input type="text" id="setting-store-name" required class="w-full px-3.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200 outline-none text-sm font-bold" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-zinc-600 mb-1">رقم واتساب لاستقبال الطلبات</label>
+              <label class="block text-xs font-bold text-zinc-600 mb-1">رقم واتساب لاستقبال الطلبات والاستفسارات</label>
               <input type="text" id="setting-whatsapp" dir="ltr" placeholder="9639XXXXXXXX" class="w-full px-3.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200 outline-none text-sm text-left" />
             </div>
+          </div>
+
+          <!-- Working Hours & Floating WhatsApp Support -->
+          <div class="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200/70 space-y-3">
+            <h4 class="text-xs font-extrabold text-zinc-800 flex items-center gap-1.5">
+              <i class="fa-regular fa-clock text-brand-600"></i>
+              <span>أوقات العمل وحالة المتجر</span>
+            </h4>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-600 mb-1">حالة الدوام</label>
+                <select id="setting-store-hours-mode" class="w-full px-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs font-bold">
+                  <option value="auto">تلقائي حسب الساعة</option>
+                  <option value="open">مفتوح دائماً</option>
+                  <option value="closed">مغلق مؤقتاً</option>
+                  <option value="hidden">إخفاء الشارة</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-600 mb-1">يفتح الساعة</label>
+                <input type="time" id="setting-open-time" value="09:00" class="w-full px-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-600 mb-1">يغلق الساعة</label>
+                <input type="time" id="setting-close-time" value="22:00" class="w-full px-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs font-bold" />
+              </div>
+            </div>
+            <label class="flex items-center gap-2 pt-1 cursor-pointer">
+              <input type="checkbox" id="setting-floating-whatsapp" class="rounded text-brand-600 w-4 h-4">
+              <span class="text-xs font-bold text-zinc-700">إظهار زر التواصل السريع العائم على واتساب في زاوية المتجر</span>
+            </label>
           </div>
 
           <!-- Top Announcement Banner & Seasonal Storewide Discount -->
@@ -530,30 +582,57 @@
             </button>
           </div>
         </form>
+
+        <!-- Full JSON Backup & Restore Section -->
+        <div class="bg-white p-6 rounded-2xl border border-zinc-200/80 space-y-3">
+          <h3 class="text-base font-extrabold text-zinc-900 flex items-center gap-2">
+            <i class="fa-solid fa-database text-sky-600"></i>
+            <span>النسخ الاحتياطي والاستعادة الكاملة (JSON)</span>
+          </h3>
+          <p class="text-xs text-zinc-500 leading-relaxed">
+            احتفظ بنسخة احتياطية كاملة تشمل جميع المنتجات، الصور، التقييمات، الكوبونات، وسجل الطلبات لاستعادتها في أي وقت أو على أي جهاز آخر.
+          </p>
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button type="button" onclick="exportFullBackupJSON()" class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold transition flex items-center gap-2">
+              <i class="fa-solid fa-download"></i>
+              <span>تنزيل نسخة احتياطية (JSON)</span>
+            </button>
+            <label class="px-4 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-bold cursor-pointer transition flex items-center gap-2">
+              <i class="fa-solid fa-upload text-brand-600"></i>
+              <span>استعادة من ملف JSON</span>
+              <input type="file" accept=".json,application/json" onchange="importFullBackupJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
       </div>
 
     </section>
 
   </main>
 
+  <!-- Floating Quick WhatsApp Support Button -->
+  <a id="floating-whatsapp-btn" href="#" target="_blank" rel="noopener" class="fixed bottom-5 right-5 z-40 w-12 h-12 rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-lg flex items-center justify-center transition hover:scale-105" title="تواصل معنا عبر واتساب">
+    <i class="fa-brands fa-whatsapp text-2xl"></i>
+  </a>
+
   <!-- Minimalist Footer -->
   <footer class="border-t border-zinc-200/70 py-5 mt-10">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between text-xs text-zinc-400">
       <span>© <span id="footer-year">2026</span> <span id="footer-store-name" class="text-zinc-600 font-bold">متجري المميز</span></span>
-      <span>تسوق بسهولة</span>
+      <span id="footer-working-hours">تسوق بسهولة</span>
     </div>
   </footer>
 
   <!-- =========================================================
-       MODAL: CLEAN PRODUCT DETAILS, VARIANTS & WHATSAPP SHARE
+       MODAL: PRODUCT DETAILS, REVIEWS & "YOU MAY ALSO LIKE"
   ========================================================= -->
-  <div id="product-details-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-900/50 backdrop-blur-xs p-4">
-    <div onclick="closeProductDetailsModal()" class="absolute inset-0"></div>
-    <div class="relative bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-zinc-100 z-10">
+  <div id="product-details-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-900/50 backdrop-blur-xs p-4 overflow-y-auto">
+    <div onclick="closeProductDetailsModal()" class="fixed inset-0"></div>
+    <div class="relative bg-white rounded-3xl shadow-2xl max-w-lg w-full my-8 overflow-hidden border border-zinc-100 z-10 max-h-[90vh] flex flex-col">
       <button onclick="closeProductDetailsModal()" class="absolute top-3.5 left-3.5 z-20 w-8 h-8 rounded-full bg-white/90 hover:bg-zinc-100 text-zinc-700 shadow-xs flex items-center justify-center transition">
         <i class="fa-solid fa-xmark text-sm"></i>
       </button>
-      <div id="product-details-body"></div>
+      <div id="product-details-body" class="overflow-y-auto"></div>
     </div>
   </div>
 
@@ -651,7 +730,7 @@
   </div>
 
   <!-- =========================================================
-       DRAWER: SMOOTH SHOPPING CART
+       DRAWER: SMOOTH SHOPPING CART (WITH GIFT CARD / ORDER NOTE)
   ========================================================= -->
   <div id="cart-drawer" class="fixed inset-0 z-50 hidden">
     <div onclick="toggleCartDrawer(false)" class="absolute inset-0 bg-zinc-900/40 backdrop-blur-xs"></div>
@@ -710,6 +789,15 @@
           <div id="delivery-details-fields" class="hidden space-y-2.5 p-3 rounded-xl bg-zinc-50 border border-zinc-200/80">
             <input type="tel" id="customer-phone" dir="ltr" placeholder="رقم الهاتف للتواصل *" class="w-full px-3 py-2 rounded-lg bg-white border border-zinc-200 outline-none text-xs text-left font-bold" />
             <textarea id="customer-address" rows="2" placeholder="العنوان بالتفصيل *" class="w-full px-3 py-2 rounded-lg bg-white border border-zinc-200 outline-none text-xs"></textarea>
+          </div>
+
+          <!-- Optional Gift Card / Order Note -->
+          <div class="space-y-1.5">
+            <label class="flex items-center gap-1.5 text-xs font-bold text-zinc-700">
+              <i class="fa-solid fa-gift text-amber-500"></i>
+              <span>بطاقة هدية أو ملاحظة مع الطلب (اختياري)</span>
+            </label>
+            <textarea id="cart-order-note" rows="2" placeholder="مثال: تغليف هدية مع عبارة تهنئة، أو يرجى الاتصال قبل الوصول..." class="w-full px-3 py-2 rounded-xl bg-zinc-50 border border-zinc-200 focus:bg-white focus:border-zinc-900 outline-none text-xs"></textarea>
           </div>
         </div>
 
@@ -918,7 +1006,11 @@
     "whatsapp": "",
     "adminPassword": "1234",
     "promoBanner": "أهلاً بكم في متجرنا — اطلب الآن وتصلك طلباتك بأسرع وقت!",
-    "storewideDiscount": 0
+    "storewideDiscount": 0,
+    "hoursMode": "auto",
+    "openTime": "09:00",
+    "closeTime": "22:00",
+    "showFloatingWhatsapp": true
   },
   "coupons": [
     { "code": "WELCOME10", "discount": 10, "active": true }
@@ -938,6 +1030,9 @@
       "inStock": true,
       "stockStatus": "in_stock",
       "orderCount": 12,
+      "reviews": [
+        { "author": "سامر خ.", "rating": 5, "comment": "صوت ممتاز وعزل رائع للضوضاء، أنصح بها.", "date": "2026-11-20" }
+      ],
       "createdAt": 1735689604000
     },
     {
@@ -953,6 +1048,9 @@
       "inStock": true,
       "stockStatus": "low_stock",
       "orderCount": 9,
+      "reviews": [
+        { "author": "نور ع.", "rating": 5, "comment": "بطاريتها تدوم طويلاً وشكلها أنيق جداً.", "date": "2026-11-25" }
+      ],
       "createdAt": 1735689603000
     },
     {
@@ -968,6 +1066,7 @@
       "inStock": true,
       "stockStatus": "in_stock",
       "orderCount": 7,
+      "reviews": [],
       "createdAt": 1735689602000
     },
     {
@@ -983,6 +1082,7 @@
       "inStock": false,
       "stockStatus": "out_of_stock",
       "orderCount": 4,
+      "reviews": [],
       "createdAt": 1735689601000
     }
   ]
@@ -992,6 +1092,7 @@
   <!-- Application Logic -->
   <script>
     const STORAGE_KEY = 'minimal_store_state_v1';
+    const WISHLIST_STORAGE_KEY = 'minimal_store_wishlist_v1';
 
     function loadInitialState() {
       const embeddedScript = document.getElementById('store-initial-data');
@@ -1018,12 +1119,23 @@
       return embeddedData;
     }
 
+    function loadWishlist() {
+      try {
+        const raw = localStorage.getItem(WISHLIST_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
     let appState = loadInitialState();
+    let wishlistIds = loadWishlist();
     let cart = [];
     let appliedCoupon = null;
     let selectedCategory = 'all';
     let isAdminAuthenticated = false;
     let selectedModalOption = '';
+    let selectedReviewRating = 5;
 
     const CUSTOMER_STORAGE_KEY = 'minimal_store_customer_v1';
     let currentCustomer = loadCustomerAccount();
@@ -1032,7 +1144,94 @@
     let otpResendTimer = null;
 
     // =========================================================
-    // EFFECTIVE PRODUCT PRICE (HANDLES SEASONAL STOREWIDE DISCOUNT)
+    // WISHLIST (FAVORITES) MANAGEMENT
+    // =========================================================
+    function saveWishlist() {
+      try {
+        localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlistIds));
+      } catch (e) {}
+      updateWishlistBadge();
+    }
+
+    function updateWishlistBadge() {
+      const badge = document.getElementById('wishlist-count-badge');
+      if (!badge) return;
+      const validCount = wishlistIds.filter(id => appState.products.some(p => p.id === id)).length;
+      if (validCount > 0) {
+        badge.textContent = validCount;
+        badge.classList.remove('hidden');
+        badge.classList.add('flex');
+      } else {
+        badge.classList.add('hidden');
+        badge.classList.remove('flex');
+      }
+    }
+
+    window.toggleWishlistItem = function(productId, event) {
+      if (event) event.stopPropagation();
+      const idx = wishlistIds.indexOf(productId);
+      if (idx === -1) {
+        wishlistIds.push(productId);
+        showToast('تمت الإضافة إلى المفضلة ❤️', 'success');
+      } else {
+        wishlistIds.splice(idx, 1);
+        showToast('تمت الإزالة من المفضلة', 'info');
+      }
+      saveWishlist();
+      renderStorefront();
+    };
+
+    // =========================================================
+    // RATINGS & REVIEWS HELPERS
+    // =========================================================
+    function getProductRatingStats(prod) {
+      const revs = Array.isArray(prod.reviews) ? prod.reviews : [];
+      if (revs.length === 0) return { avg: 0, count: 0 };
+      const sum = revs.reduce((acc, r) => acc + (Number(r.rating) || 0), 0);
+      return {
+        avg: Number((sum / revs.length).toFixed(1)),
+        count: revs.length
+      };
+    }
+
+    window.setReviewStarRating = function(val) {
+      selectedReviewRating = val;
+      document.querySelectorAll('.review-star-btn').forEach(btn => {
+        const starVal = Number(btn.getAttribute('data-star'));
+        btn.className = `review-star-btn text-lg transition ${starVal <= val ? 'text-amber-400' : 'text-zinc-300'}`;
+      });
+    };
+
+    window.submitProductReview = function(e, productId) {
+      e.preventDefault();
+      const prod = appState.products.find(p => p.id === productId);
+      if (!prod) return;
+
+      const commentInput = document.getElementById('review-comment-input');
+      const authorInput = document.getElementById('review-author-input');
+      const comment = (commentInput?.value || '').trim();
+      const author = currentCustomer
+        ? getCustomerFullName(currentCustomer)
+        : ((authorInput?.value || '').trim() || 'زبون');
+
+      if (!comment) return;
+
+      if (!Array.isArray(prod.reviews)) prod.reviews = [];
+      prod.reviews.unshift({
+        author,
+        rating: selectedReviewRating || 5,
+        comment,
+        date: new Date().toLocaleDateString('ar-EG')
+      });
+
+      persistState();
+      renderStorefront();
+      openProductDetails(productId);
+      showToast('شكراً لتقييمك! تم نشر رأيك بنجاح', 'success');
+    };
+
+    // =========================================================
+    // EFFECTIVE PRODUCT PRICE & STOCK STATUS
     // =========================================================
     function getEffectiveProductPrices(prod) {
       const basePrice = Number(prod.price) || 0;
@@ -1264,6 +1463,75 @@
       }
     };
 
+    // =========================================================
+    // STORE WORKING HOURS & FLOATING WHATSAPP SUPPORT
+    // =========================================================
+    function updateStoreHoursAndFloatingWA() {
+      const s = appState.settings;
+      const badge = document.getElementById('store-status-badge');
+      const footerHours = document.getElementById('footer-working-hours');
+      const mode = s.hoursMode || 'auto';
+      const openTime = s.openTime || '09:00';
+      const closeTime = s.closeTime || '22:00';
+
+      if (badge) {
+        if (mode === 'hidden') {
+          badge.classList.add('hidden');
+        } else {
+          let isOpen = true;
+          if (mode === 'open') {
+            isOpen = true;
+          } else if (mode === 'closed') {
+            isOpen = false;
+          } else {
+            const now = new Date();
+            const curMins = now.getHours() * 60 + now.getMinutes();
+            const [oh, om] = openTime.split(':').map(Number);
+            const [ch, cm] = closeTime.split(':').map(Number);
+            const openMins = (oh || 0) * 60 + (om || 0);
+            const closeMins = (ch || 0) * 60 + (cm || 0);
+            if (closeMins >= openMins) {
+              isOpen = curMins >= openMins && curMins < closeMins;
+            } else {
+              isOpen = curMins >= openMins || curMins < closeMins;
+            }
+          }
+
+          badge.classList.remove('hidden');
+          if (isOpen) {
+            badge.className = 'mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600';
+            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span><span>مفتوح الآن</span>`;
+          } else {
+            badge.className = 'mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-rose-600';
+            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span><span>مغلق حالياً</span>`;
+          }
+        }
+      }
+
+      if (footerHours) {
+        footerHours.textContent = mode === 'hidden' ? 'تسوق بسهولة' : `أوقات العمل: ${openTime} - ${closeTime}`;
+      }
+
+      // Floating WhatsApp Support Button
+      const floatBtn = document.getElementById('floating-whatsapp-btn');
+      if (floatBtn) {
+        const showFloat = s.showFloatingWhatsapp !== false;
+        const isAdminRoute = window.location.hash === '#admin';
+        if (showFloat && !isAdminRoute) {
+          const waNum = (s.whatsapp || '').replace(/[^\d]/g, '');
+          const helloText = `مرحباً ${s.name || ''}، لدي استفسار بخصوص منتجاتكم.`;
+          floatBtn.href = waNum
+            ? `https://wa.me/${waNum}?text=${encodeURIComponent(helloText)}`
+            : `https://wa.me/?text=${encodeURIComponent(helloText)}`;
+          floatBtn.classList.remove('hidden');
+          floatBtn.classList.add('flex');
+        } else {
+          floatBtn.classList.add('hidden');
+          floatBtn.classList.remove('flex');
+        }
+      }
+    }
+
     function applyGlobalBranding() {
       const s = appState.settings;
       const storeName = s.name || 'متجري المميز';
@@ -1297,11 +1565,11 @@
       if (ratePill && rateText) {
         if (s.enableSecondaryCurrency) {
           ratePill.classList.remove('hidden');
-          ratePill.classList.add('sm:flex');
+          ratePill.classList.add('md:flex');
           rateText.textContent = `1 ${s.primaryCurrency || '$'} = ${(Number(s.exchangeRate) || 1).toLocaleString('en-US')} ${s.secondaryCurrency || 'ل.س'}`;
         } else {
           ratePill.classList.add('hidden');
-          ratePill.classList.remove('sm:flex');
+          ratePill.classList.remove('md:flex');
         }
       }
 
@@ -1309,7 +1577,9 @@
       if (delLabel) {
         delLabel.textContent = `+ ${formatPrimaryPrice(s.deliveryFee || 0)}`;
       }
+      updateStoreHoursAndFloatingWA();
       updateCustomerHeaderUI();
+      updateWishlistBadge();
       setupAndroidPWAIcons();
     }
 
@@ -1349,6 +1619,7 @@
       const searchWrapper = document.getElementById('header-search-wrapper');
       const adminControls = document.getElementById('admin-header-controls');
       const backToAdminBtn = document.getElementById('back-to-admin-btn');
+      const wishlistBtn = document.getElementById('wishlist-toggle-btn');
       const customerBtn = document.getElementById('customer-account-btn');
       const cartBtn = document.getElementById('cart-toggle-btn');
 
@@ -1356,6 +1627,7 @@
         storefrontView.classList.add('hidden');
         searchWrapper.classList.add('hidden');
         backToAdminBtn.classList.add('hidden');
+        wishlistBtn.classList.add('hidden');
         customerBtn.classList.add('hidden');
         cartBtn.classList.add('hidden');
 
@@ -1379,6 +1651,7 @@
 
         storefrontView.classList.remove('hidden');
         searchWrapper.classList.remove('hidden');
+        wishlistBtn.classList.remove('hidden');
         customerBtn.classList.remove('hidden');
         cartBtn.classList.remove('hidden');
 
@@ -1391,6 +1664,7 @@
         }
         renderStorefront();
       }
+      updateStoreHoursAndFloatingWA();
     }
 
     // =========================================================
@@ -1684,7 +1958,7 @@
     }
 
     // =========================================================
-    // STOREFRONT RENDERING, VARIANTS & WHATSAPP PRODUCT SHARE
+    // STOREFRONT RENDERING, SORTING, WISHLIST & DETAILS MODAL
     // =========================================================
     window.selectCategory = function(cat) {
       selectedCategory = cat;
@@ -1702,12 +1976,18 @@
       const tabsContainer = document.getElementById('store-category-tabs');
       const gridContainer = document.getElementById('store-products-grid');
       const emptyState = document.getElementById('store-empty-state');
+      const emptyTitle = document.getElementById('store-empty-title');
+      const emptySubtitle = document.getElementById('store-empty-subtitle');
       const searchQuery = (document.getElementById('store-search-input')?.value || '').trim().toLowerCase();
+      const sortBy = document.getElementById('store-sort-select')?.value || 'newest';
 
       const categories = [...new Set(appState.products.map(p => p.category).filter(Boolean))];
       const hasDeals = appState.products.some(p => getEffectiveProductPrices(p).hasDiscount);
 
-      const tabs = [{ id: 'all', label: 'الكل' }];
+      const tabs = [
+        { id: 'all', label: 'الكل' },
+        { id: '__wishlist__', label: '❤️ المفضلة' }
+      ];
       if (hasDeals) tabs.push({ id: '__deals__', label: 'العروض' });
       categories.forEach(c => tabs.push({ id: c, label: c }));
 
@@ -1722,8 +2002,10 @@
         `;
       }).join('');
 
-      const filtered = appState.products.filter(p => {
-        if (selectedCategory === '__deals__') {
+      let filtered = appState.products.filter(p => {
+        if (selectedCategory === '__wishlist__') {
+          if (!wishlistIds.includes(p.id)) return false;
+        } else if (selectedCategory === '__deals__') {
           if (!getEffectiveProductPrices(p).hasDiscount) return false;
         } else if (selectedCategory !== 'all' && p.category !== selectedCategory) {
           return false;
@@ -1738,8 +2020,32 @@
         return true;
       });
 
+      // Apply Sorting
+      filtered = [...filtered].sort((a, b) => {
+        if (sortBy === 'price_asc') {
+          return getEffectiveProductPrices(a).finalPrice - getEffectiveProductPrices(b).finalPrice;
+        }
+        if (sortBy === 'price_desc') {
+          return getEffectiveProductPrices(b).finalPrice - getEffectiveProductPrices(a).finalPrice;
+        }
+        if (sortBy === 'popular') {
+          return (Number(b.orderCount) || 0) - (Number(a.orderCount) || 0);
+        }
+        if (sortBy === 'rating') {
+          return getProductRatingStats(b).avg - getProductRatingStats(a).avg;
+        }
+        return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+      });
+
       if (filtered.length === 0) {
         gridContainer.innerHTML = '';
+        if (selectedCategory === '__wishlist__') {
+          emptyTitle.textContent = 'قائمة المفضلة فارغة';
+          emptySubtitle.textContent = 'اضغط على أيقونة القلب ❤️ على أي منتج لحفظه هنا';
+        } else {
+          emptyTitle.textContent = 'لا توجد منتجات مطابقة';
+          emptySubtitle.textContent = 'جرّب البحث بكلمة أخرى أو اختر تصنيفاً مختلفاً';
+        }
         emptyState.classList.remove('hidden');
         return;
       }
@@ -1754,6 +2060,8 @@
         const priceInfo = getEffectiveProductPrices(prod);
         const showSec = appState.settings.enableSecondaryCurrency;
         const hasOptions = Array.isArray(prod.options) && prod.options.length > 0;
+        const isFav = wishlistIds.includes(prod.id);
+        const ratingInfo = getProductRatingStats(prod);
 
         return `
           <div class="group bg-white rounded-2xl border border-zinc-200/70 overflow-hidden flex flex-col hover:border-zinc-300 hover:shadow-sm transition">
@@ -1764,6 +2072,16 @@
                 onerror="this.onerror=null;this.src='${fallbackImg}';"
                 class="w-full h-full object-cover group-hover:scale-105 transition duration-300 ${isOut ? 'opacity-50 grayscale' : ''}"
               />
+              <!-- Wishlist Heart Button -->
+              <button 
+                type="button" 
+                onclick="toggleWishlistItem('${prod.id}', event)" 
+                class="absolute top-2.5 left-2.5 z-10 w-8 h-8 rounded-full bg-white/90 hover:bg-white shadow-xs flex items-center justify-center transition ${isFav ? 'text-rose-500' : 'text-zinc-400 hover:text-rose-500'}"
+                title="${isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}"
+              >
+                <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart text-xs"></i>
+              </button>
+
               ${priceInfo.hasDiscount && !isOut ? `<span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">عرض</span>` : ''}
               ${isLow && !isOut ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-rose-500/95 text-white text-[10px] font-bold">كمية محدودة</span>` : ''}
               ${isOut ? `<span class="absolute inset-0 flex items-center justify-center bg-white/60 text-xs font-extrabold text-zinc-700">نفدت الكمية</span>` : ''}
@@ -1771,6 +2089,16 @@
 
             <div class="p-3.5 flex-1 flex flex-col justify-between gap-3">
               <div onclick="openProductDetails('${prod.id}')" class="cursor-pointer space-y-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[10px] text-zinc-400 font-medium truncate">${escapeHtml(prod.category || '')}</span>
+                  ${ratingInfo.count > 0 ? `
+                    <span class="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-amber-500 shrink-0">
+                      <i class="fa-solid fa-star text-[9px]"></i>
+                      <span>${ratingInfo.avg}</span>
+                      <span class="text-zinc-400 font-normal">(${ratingInfo.count})</span>
+                    </span>
+                  ` : ''}
+                </div>
                 <h3 class="text-xs sm:text-sm font-bold text-zinc-900 line-clamp-2 leading-snug">${escapeHtml(prod.name)}</h3>
                 ${hasOptions ? `<div class="text-[10px] text-zinc-400 font-medium truncate">متوفر: ${escapeHtml(prod.options.join(' • '))}</div>` : ''}
                 <div class="pt-0.5">
@@ -1822,6 +2150,18 @@
       const priceInfo = getEffectiveProductPrices(prod);
       const options = Array.isArray(prod.options) ? prod.options.filter(Boolean) : [];
       selectedModalOption = options.length > 0 ? options[0] : '';
+      selectedReviewRating = 5;
+
+      const ratingInfo = getProductRatingStats(prod);
+      const reviews = Array.isArray(prod.reviews) ? prod.reviews : [];
+
+      // "You may also like" related products (same category first, then others)
+      let related = appState.products.filter(p => p.id !== prod.id && p.category === prod.category);
+      if (related.length < 3) {
+        const others = appState.products.filter(p => p.id !== prod.id && p.category !== prod.category);
+        related = [...related, ...others];
+      }
+      related = related.slice(0, 3);
 
       const optionsHtml = options.length > 0 ? `
         <div class="space-y-1.5 pt-1">
@@ -1838,14 +2178,41 @@
         </div>
       ` : '';
 
+      const relatedHtml = related.length > 0 ? `
+        <div class="pt-4 border-t border-zinc-100 space-y-2.5">
+          <h4 class="text-xs font-extrabold text-zinc-800">قد يعجبك أيضاً</h4>
+          <div class="grid grid-cols-3 gap-2">
+            ${related.map(rel => {
+              const relPrice = getEffectiveProductPrices(rel);
+              return `
+                <div onclick="openProductDetails('${rel.id}')" class="p-2 rounded-2xl bg-zinc-50 hover:bg-zinc-100 border border-zinc-200/60 cursor-pointer transition space-y-1.5">
+                  <img src="${escapeHtml(rel.image || fallbackImg)}" onerror="this.onerror=null;this.src='${fallbackImg}';" class="w-full aspect-square rounded-xl object-cover bg-white" />
+                  <div class="text-[11px] font-bold text-zinc-800 truncate">${escapeHtml(rel.name)}</div>
+                  <div class="text-[11px] font-extrabold text-brand-700">${formatPrimaryPrice(relPrice.finalPrice)}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : '';
+
       body.innerHTML = `
-        <div class="aspect-square max-h-72 w-full bg-zinc-100 overflow-hidden">
+        <div class="aspect-square max-h-64 w-full bg-zinc-100 overflow-hidden">
           <img src="${escapeHtml(prod.image || fallbackImg)}" onerror="this.onerror=null;this.src='${fallbackImg}';" class="w-full h-full object-cover" />
         </div>
-        <div class="p-6 space-y-4">
+        <div class="p-5 sm:p-6 space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div>
-              <span class="text-[11px] font-bold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-full">${escapeHtml(prod.category || 'عام')}</span>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-bold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-full">${escapeHtml(prod.category || 'عام')}</span>
+                ${ratingInfo.count > 0 ? `
+                  <span class="inline-flex items-center gap-1 text-xs font-extrabold text-amber-500">
+                    <i class="fa-solid fa-star text-[11px]"></i>
+                    <span>${ratingInfo.avg}</span>
+                    <span class="text-zinc-400 font-normal text-[11px]">(${ratingInfo.count} تقييم)</span>
+                  </span>
+                ` : ''}
+              </div>
               <h3 class="text-lg font-extrabold text-zinc-900 mt-1.5">${escapeHtml(prod.name)}</h3>
             </div>
             ${prod.barcode ? `<span class="text-[11px] font-mono text-zinc-400 bg-zinc-100 px-2 py-1 rounded-lg shrink-0">#${escapeHtml(prod.barcode)}</span>` : ''}
@@ -1884,6 +2251,47 @@
               </button>
             </div>
           </div>
+
+          <!-- Star Ratings & Customer Reviews Section -->
+          <div class="pt-4 border-t border-zinc-100 space-y-3">
+            <h4 class="text-xs font-extrabold text-zinc-800">آراء وتقييمات الزبائن (${reviews.length})</h4>
+
+            <form onsubmit="submitProductReview(event, '${prod.id}')" class="p-3 rounded-2xl bg-zinc-50 border border-zinc-200/70 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-zinc-600">أضف تقييمك:</span>
+                <div class="flex items-center gap-1">
+                  ${[1, 2, 3, 4, 5].map(star => `
+                    <button type="button" data-star="${star}" onclick="setReviewStarRating(${star})" class="review-star-btn text-lg text-amber-400 transition">
+                      <i class="fa-solid fa-star"></i>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+              ${!currentCustomer ? `
+                <input type="text" id="review-author-input" placeholder="اسمك (اختياري)" class="w-full px-3 py-1.5 rounded-xl bg-white border border-zinc-200 outline-none text-xs" />
+              ` : ''}
+              <div class="flex gap-2">
+                <input type="text" id="review-comment-input" required placeholder="اكتب رأيك حول المنتج..." class="flex-1 px-3 py-2 rounded-xl bg-white border border-zinc-200 outline-none text-xs" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-brand-600 text-white text-xs font-bold transition shrink-0">
+                  نشر
+                </button>
+              </div>
+            </form>
+
+            <div class="space-y-2 max-h-36 overflow-y-auto">
+              ${reviews.length === 0 ? `<p class="text-[11px] text-zinc-400 text-center py-2">كن أول من يقيّم هذا المنتج</p>` : reviews.map(r => `
+                <div class="p-2.5 rounded-xl bg-zinc-50/80 border border-zinc-100 space-y-0.5 text-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-zinc-800">${escapeHtml(r.author)}</span>
+                    <span class="text-amber-400 text-[10px]">${'★'.repeat(r.rating || 5)}</span>
+                  </div>
+                  <p class="text-[11px] text-zinc-600">${escapeHtml(r.comment)}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          ${relatedHtml}
         </div>
       `;
 
@@ -1922,7 +2330,7 @@
     };
 
     // =========================================================
-    // ADMIN DASHBOARD LOGIC
+    // ADMIN DASHBOARD LOGIC & FULL JSON BACKUP / RESTORE
     // =========================================================
     window.switchAdminTab = function(tabName) {
       ['products', 'orders', 'coupons', 'settings'].forEach(t => {
@@ -2198,6 +2606,7 @@
           id: 'p-' + Date.now(),
           name, barcode, price, oldPrice, category, stockStatus, inStock, options, image, description,
           orderCount: 0,
+          reviews: [],
           createdAt: Date.now()
         });
         showToast('تمت إضافة المنتج بنجاح', 'success');
@@ -2242,6 +2651,7 @@
                 <span class="font-extrabold text-brand-700">${escapeHtml(o.totalText)}</span>
               </div>
               <p class="text-zinc-600">${escapeHtml(o.summary)}</p>
+              ${o.note ? `<p class="text-[11px] text-amber-700 font-bold">🎁 ملاحظة: ${escapeHtml(o.note)}</p>` : ''}
               <div class="text-[10px] text-zinc-400">${escapeHtml(o.date)} • ${escapeHtml(o.deliveryLabel)}</div>
             </div>
           `).join('');
@@ -2304,6 +2714,10 @@
       const s = appState.settings;
       document.getElementById('setting-store-name').value = s.name || '';
       document.getElementById('setting-whatsapp').value = s.whatsapp || '';
+      document.getElementById('setting-store-hours-mode').value = s.hoursMode || 'auto';
+      document.getElementById('setting-open-time').value = s.openTime || '09:00';
+      document.getElementById('setting-close-time').value = s.closeTime || '22:00';
+      document.getElementById('setting-floating-whatsapp').checked = s.showFloatingWhatsapp !== false;
       document.getElementById('setting-promo-banner').value = s.promoBanner || '';
       document.getElementById('setting-storewide-discount').value = s.storewideDiscount || 0;
       document.getElementById('setting-enable-secondary').checked = Boolean(s.enableSecondaryCurrency);
@@ -2318,6 +2732,10 @@
       e.preventDefault();
       appState.settings.name = document.getElementById('setting-store-name').value.trim() || 'متجري';
       appState.settings.whatsapp = document.getElementById('setting-whatsapp').value.trim();
+      appState.settings.hoursMode = document.getElementById('setting-store-hours-mode').value;
+      appState.settings.openTime = document.getElementById('setting-open-time').value || '09:00';
+      appState.settings.closeTime = document.getElementById('setting-close-time').value || '22:00';
+      appState.settings.showFloatingWhatsapp = document.getElementById('setting-floating-whatsapp').checked;
       appState.settings.promoBanner = document.getElementById('setting-promo-banner').value.trim();
       appState.settings.storewideDiscount = Math.min(90, Math.max(0, parseFloat(document.getElementById('setting-storewide-discount').value) || 0));
       appState.settings.enableSecondaryCurrency = document.getElementById('setting-enable-secondary').checked;
@@ -2330,7 +2748,54 @@
       persistState();
       applyGlobalBranding();
       renderAdminDashboard();
-      showToast('تم حفظ الإعدادات والعروض بنجاح', 'success');
+      showToast('تم حفظ الإعدادات وأوقات العمل بنجاح', 'success');
+    };
+
+    // Full JSON Backup & Restore
+    window.exportFullBackupJSON = function() {
+      try {
+        const jsonStr = JSON.stringify(appState, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateStamp = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `store-backup-${dateStamp}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('تم تنزيل النسخة الاحتياطية الكاملة بنجاح', 'success');
+      } catch (e) {
+        showToast('حدث خطأ أثناء إنشاء النسخة الاحتياطية', 'error');
+      }
+    };
+
+    window.importFullBackupJSON = function(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.products)) {
+            showToast('ملف النسخة الاحتياطية غير صالح', 'error');
+            return;
+          }
+          appState = {
+            settings: { ...appState.settings, ...(parsed.settings || {}) },
+            coupons: Array.isArray(parsed.coupons) ? parsed.coupons : [],
+            ordersLog: Array.isArray(parsed.ordersLog) ? parsed.ordersLog : [],
+            products: parsed.products
+          };
+          persistState();
+          applyGlobalBranding();
+          renderAdminDashboard();
+          showToast('تمت استعادة بيانات المتجر بالكامل بنجاح', 'success');
+        } catch (err) {
+          showToast('تعذّر قراءة ملف JSON', 'error');
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
     };
 
     // CSV Export & Import
@@ -2394,6 +2859,7 @@
                 inStock: avail,
                 stockStatus: avail ? 'in_stock' : 'out_of_stock',
                 options: [],
+                reviews: [],
                 description: '',
                 image: '',
                 orderCount: 0,
@@ -2437,7 +2903,7 @@
     };
 
     // =========================================================
-    // SHOPPING CART & CHECKOUT (WITH OPTIONS SUPPORT)
+    // SHOPPING CART & CHECKOUT (WITH GIFT CARD / ORDER NOTE)
     // =========================================================
     window.toggleCartDrawer = function(open) {
       const drawer = document.getElementById('cart-drawer');
@@ -2628,6 +3094,7 @@
       const deliveryMethod = document.querySelector('input[name="delivery-method"]:checked')?.value || 'pickup';
       const phone = (document.getElementById('customer-phone')?.value || currentCustomer.phone || '').trim();
       const address = (document.getElementById('customer-address')?.value || '').trim();
+      const orderNote = (document.getElementById('cart-order-note')?.value || '').trim();
 
       if (deliveryMethod === 'delivery' && (!phone || !address)) {
         showToast('يرجى إدخال رقم الهاتف والعنوان للتوصيل', 'error');
@@ -2646,7 +3113,6 @@
         const optPart = item.option ? ` [${item.option}]` : '';
         itemLines.push(`• ${prod.name}${optPart} (×${item.qty}) = ${formatPrimaryPrice(lineTotal)}`);
 
-        // Increment product popularity count
         prod.orderCount = (Number(prod.orderCount) || 0) + item.qty;
       });
 
@@ -2664,6 +3130,9 @@
       msg += `🚚 الاستلام: ${deliveryLabel}\n`;
       if (deliveryMethod === 'delivery' && address) {
         msg += `📍 العنوان: ${address}\n`;
+      }
+      if (orderNote) {
+        msg += `🎁 ملاحظة / هدية: ${orderNote}\n`;
       }
       msg += `\n*المنتجات:*\n${itemLines.join('\n')}\n\n`;
       msg += `المجموع: ${formatPrimaryPrice(subtotal)}\n`;
@@ -2687,7 +3156,6 @@
       const orderDate = new Date().toLocaleDateString('ar-EG');
       const totalFormatted = formatPrimaryPrice(grandTotal);
 
-      // Save order to customer history (including structured items for 1-click reorder)
       if (!Array.isArray(currentCustomer.orders)) currentCustomer.orders = [];
       currentCustomer.orders.unshift({
         date: orderDate,
@@ -2697,13 +3165,13 @@
       });
       saveCustomerAccount();
 
-      // Save order to Admin Orders Log
       if (!Array.isArray(appState.ordersLog)) appState.ordersLog = [];
       appState.ordersLog.unshift({
         date: orderDate,
         customerName: fullName,
         customerPhone: phone || currentCustomer.phone,
         deliveryLabel,
+        note: orderNote,
         totalText: totalFormatted,
         summary: summaryText
       });
@@ -2716,6 +3184,8 @@
 
       cart = [];
       appliedCoupon = null;
+      const noteEl = document.getElementById('cart-order-note');
+      if (noteEl) noteEl.value = '';
       renderCart();
       toggleCartDrawer(false);
       showToast('تم تجهيز الطلب وإرساله إلى واتساب', 'success');
@@ -2732,7 +3202,8 @@
       handleRoute();
       renderCart();
 
-      // Remove splash screen from DOM after fade animation completes
+      setInterval(updateStoreHoursAndFloatingWA, 60000);
+
       setTimeout(() => {
         const splash = document.getElementById('app-splash-screen');
         if (splash) splash.remove();
