@@ -197,16 +197,6 @@
           <span class="hidden sm:inline">السلة</span>
           <span id="cart-count-badge" class="px-1.5 py-0.5 rounded-full bg-white text-indigo-700 text-[10px] font-black">0</span>
         </button>
-
-        <button
-          type="button"
-          onclick="switchToAdminTab()"
-          class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center gap-1 transition"
-          title="لوحة الإدارة"
-        >
-          <span>⚙️</span>
-          <span class="hidden lg:inline">الإدارة</span>
-        </button>
       </div>
     </div>
 
@@ -634,7 +624,6 @@
       <div class="flex items-center gap-4">
         <button type="button" onclick="setActiveView('store')" class="hover:text-slate-800 font-semibold">المتجر</button>
         <button type="button" onclick="openAppDownloadModal()" class="hover:text-slate-800 font-semibold">تحميل التطبيق</button>
-        <button type="button" onclick="switchToAdminTab()" class="hover:text-slate-800 font-semibold">الإدارة</button>
       </div>
     </div>
   </footer>
@@ -836,19 +825,13 @@
 
       if (!endpoint) {
         if (statusEl) statusEl.textContent = 'الرجاء إدخال رابط قاعدة البيانات أولاً.';
-        showToast('أدخل رابط Firebase أولاً', 'warning');
-        return;
-      }
-
-      if (statusEl) statusEl.textContent = 'جاري فحص الاتصال...';
+    function isAdminRouteRequested() {
       try {
-        const res = await fetch(endpoint, { cache: 'no-store' });
-        if (!res.ok) throw new Error('Status ' + res.status);
-        if (statusEl) statusEl.textContent = '✅ الاتصال ناجح والرابط يعمل بشكل سليم.';
-        showToast('تم الاتصال بـ Firebase بنجاح');
-      } catch (err) {
-        if (statusEl) statusEl.textContent = '❌ تعذر الاتصال، تحقق من الرابط وقواعد القراءة.';
-        showToast('تعذر الاتصال، تحقق من الرابط وقواعد القراءة', 'error');
+        const hash = (window.location.hash || '').toLowerCase();
+        const params = new URLSearchParams(window.location.search || '');
+        return hash === '#admin' || params.get('admin') === '1' || params.get('mode') === 'admin';
+      } catch (e) {
+        return false;
       }
     }
 
@@ -858,14 +841,20 @@
       if (view === 'admin') {
         storeView.classList.add('hidden');
         adminView.classList.remove('hidden');
-        window.location.hash = '#admin';
+        if ((window.location.hash || '').toLowerCase() !== '#admin') {
+          window.location.hash = '#admin';
+        }
         renderAdmin();
       } else {
         adminView.classList.add('hidden');
         storeView.classList.remove('hidden');
-        if (window.location.hash === '#admin') {
-          history.replaceState(null, '', window.location.pathname + window.location.search);
-        }
+        try {
+          const url = new URL(window.location.href);
+          url.hash = '';
+          url.searchParams.delete('admin');
+          url.searchParams.delete('mode');
+          history.replaceState(null, '', url.toString());
+        } catch (e) {}
         renderStore();
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1716,10 +1705,18 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       renderAll();
-      if (window.location.hash === '#admin') {
+      if (isAdminRouteRequested()) {
         setActiveView('admin');
       }
       syncFromFirebaseIfConfigured();
+    });
+
+    window.addEventListener('hashchange', () => {
+      if (isAdminRouteRequested()) {
+        setActiveView('admin');
+      } else {
+        setActiveView('store');
+      }
     });
   </script>
 </body>
