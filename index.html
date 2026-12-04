@@ -487,21 +487,21 @@
             </div>
           </div>
 
-          <!-- Free Firebase Cloud Sync Configuration -->
-          <div class="p-4 rounded-xl bg-indigo-50/60 border border-indigo-200/80 space-y-2.5">
+          <!-- Firebase Realtime Database URL Field -->
+          <div id="firebase-sync-settings-card" class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <h4 class="text-xs font-extrabold text-zinc-800 flex items-center gap-1.5">
+              <label for="setting-firebase-db-url" class="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
                 <i class="fa-solid fa-cloud-bolt text-indigo-600 text-sm"></i>
-                <span>التحديث الفوري السحابي المجاني (Firebase Realtime Database)</span>
-              </h4>
+                <span>رابط قاعدة بيانات Firebase للتحديث الفوري</span>
+              </label>
               <button type="button" onclick="testFirebaseConnection()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition shrink-0">
                 اختبار الاتصال
               </button>
             </div>
             <p class="text-[11px] text-zinc-600 leading-relaxed">
-              ضع رابط قاعدة البيانات المجانية من Firebase (ينتهي بـ <code class="bg-white px-1 rounded">firebaseio.com</code>) لتظهر أي تعديلات للأسعار أو المنتجات عند الزبائن وتطبيق الأندرويد <b>فوراً</b> بمجرد الضغط على <b>"نشر التعديلات فوراً للزبائن"</b> دون الحاجة لرفع ملف HTML على GitHub في كل مرة.
+              الصق هنا رابط قاعدة بيانات Firebase (مثل <code class="bg-white px-1 rounded">https://your-app-default-rtdb.firebaseio.com</code>) ثم اضغط <b>حفظ الإعدادات</b>، وبعدها استخدم زر <b>"نشر التعديلات فوراً للزبائن"</b> لتحديث الأسعار والمنتجات مباشرة بدون رفع ملف HTML على GitHub في كل مرة.
             </p>
-            <input type="url" id="setting-firebase-db-url" dir="ltr" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full px-3.5 py-2 rounded-xl bg-white border border-zinc-200 outline-none text-xs text-left font-mono" />
+            <input type="url" id="setting-firebase-db-url" dir="ltr" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-indigo-200 focus:border-indigo-500 outline-none text-xs text-left font-mono" />
           </div>
 
           <!-- Android APK Download Link Configuration -->
