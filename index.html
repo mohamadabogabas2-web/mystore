@@ -305,12 +305,13 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 class="text-lg sm:text-xl font-extrabold text-zinc-900">لوحة إدارة المتجر</h2>
-            <p class="text-xs text-zinc-500 mt-0.5">
-              بعد تعديل الأسعار أو المنتجات أو الإعدادات، اضغط على زر التصدير لتنزيل ملف <code class="bg-zinc-100 px-1.5 py-0.5 rounded text-zinc-700">index.html</code> جاهزاً للرفع.
-            </p>
-          </div>
-
+          <!-- Top Admin Header & Export HTML Button -->
           <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button onclick="syncStateToCloud()" class="px-4 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-rotate"></i>
+              <span>نشر التعديلات فوراً للزبائن</span>
+            </button>
+
             <button onclick="downloadAppIconPNG()" class="px-4 py-3 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-bold transition flex items-center justify-center gap-2">
               <i class="fa-solid fa-image text-orange-500"></i>
               <span>تنزيل أيقونة التطبيق PNG</span>
@@ -484,6 +485,18 @@
               <label class="block text-xs font-bold text-zinc-600 mb-1">رقم واتساب لاستقبال الطلبات والاستفسارات</label>
               <input type="text" id="setting-whatsapp" dir="ltr" placeholder="9639XXXXXXXX" class="w-full px-3.5 py-2 rounded-xl bg-zinc-50 border border-zinc-200 outline-none text-sm text-left" />
             </div>
+          </div>
+
+          <!-- Free Firebase Cloud Sync Configuration -->
+          <div class="p-4 rounded-xl bg-indigo-50/60 border border-indigo-200/80 space-y-2.5">
+            <h4 class="text-xs font-extrabold text-zinc-800 flex items-center gap-1.5">
+              <i class="fa-solid fa-cloud-bolt text-indigo-600 text-sm"></i>
+              <span>التحديث الفوري السحابي المجاني (Firebase Realtime Database)</span>
+            </h4>
+            <p class="text-[11px] text-zinc-600 leading-relaxed">
+              ضع رابط قاعدة البيانات المجانية من Firebase (ينتهي بـ <code class="bg-white px-1 rounded">firebaseio.com</code>) لتظهر أي تعديلات للأسعار أو المنتجات عند الزبائن وتطبيق الأندرويد <b>فوراً</b> بمجرد الضغط على <b>"نشر التعديلات فوراً للزبائن"</b> دون الحاجة لرفع ملف HTML على GitHub في كل مرة.
+            </p>
+            <input type="url" id="setting-firebase-db-url" dir="ltr" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full px-3.5 py-2 rounded-xl bg-white border border-zinc-200 outline-none text-xs text-left font-mono" />
           </div>
 
           <!-- Android APK Download Link Configuration -->
@@ -1108,6 +1121,7 @@
     "deliveryFee": 2,
     "whatsapp": "",
     "apkUrl": "",
+    "firebaseDbUrl": "",
     "adminPassword": "1234",
     "promoBanner": "أهلاً بكم في متجرنا — اطلب الآن وتصلك طلباتك بأسرع وقت!",
     "storewideDiscount": 0,
@@ -1567,146 +1581,65 @@
       }
     }
 
-    function escapeHtml(str) {
-      if (str === null || str === undefined) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+    function getNormalizedFirebaseUrl() {
+      const raw = (appState.settings.firebaseDbUrl || '').trim().replace(/\/+$/, '');
+      if (!raw) return '';
+      return `${raw}/mystore_live_v1.json`;
     }
 
-    function formatPrimaryPrice(amount) {
-      const num = Number(amount) || 0;
-      const curr = appState.settings.primaryCurrency || '$';
-      const formatted = Number.isInteger(num) ? num.toLocaleString('en-US') : num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      return curr === '$' ? `$${formatted}` : `${formatted} ${curr}`;
-    }
+    window.syncStateToCloud = async function() {
+      const endpoint = getNormalizedFirebaseUrl();
+      if (!endpoint) {
+        showToast('أدخل رابط قاعدة بيانات Firebase أولاً في تبويب الإعدادات', 'error');
+        return;
+      }
 
-    function formatSecondaryPrice(amount) {
-      const num = (Number(amount) || 0) * (Number(appState.settings.exchangeRate) || 1);
-      const curr = appState.settings.secondaryCurrency || 'ل.س';
-      const formatted = Math.round(num).toLocaleString('en-US');
-      return `${formatted} ${curr}`;
-    }
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const toast = document.createElement('div');
-      const colors = {
-        success: 'bg-zinc-900 text-white border-zinc-800',
-        error: 'bg-rose-600 text-white border-rose-500',
-        info: 'bg-white text-zinc-900 border-zinc-200'
-      };
-      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg border text-xs font-bold transition-all duration-300 ${colors[type] || colors.info}`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        setTimeout(() => toast.remove(), 300);
-      }, 3000);
-    }
-
-    function openConfirmModal(title, message, onConfirm) {
-      const modal = document.getElementById('confirm-modal');
-      document.getElementById('confirm-title').textContent = title;
-      document.getElementById('confirm-message').textContent = message;
-      const okBtn = document.getElementById('confirm-ok-btn');
-      const cancelBtn = document.getElementById('confirm-cancel-btn');
-
-      const cleanup = () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      };
-
-      okBtn.onclick = () => {
-        cleanup();
-        if (typeof onConfirm === 'function') onConfirm();
-      };
-      cancelBtn.onclick = cleanup;
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    window.togglePasswordVisibility = function(inputId, btn) {
-      const input = document.getElementById(inputId);
-      if (!input) return;
-      const isPass = input.type === 'password';
-      input.type = isPass ? 'text' : 'password';
-      if (btn) {
-        btn.innerHTML = isPass ? '<i class="fa-solid fa-eye-slash text-xs"></i>' : '<i class="fa-solid fa-eye text-xs"></i>';
+      try {
+        const payload = {
+          settings: appState.settings,
+          coupons: appState.coupons,
+          products: appState.products,
+          updatedAt: Date.now()
+        };
+        const res = await fetch(endpoint, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('Cloud sync failed');
+        showToast('تم نشر التعديلات فوراً للزبائن والتطبيق بنجاح ☁️', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('تعذّر النشر السحابي، تأكد من رابط Firebase وصلاحيات الكتابة', 'error');
       }
     };
 
-    // =========================================================
-    // STORE WORKING HOURS & FLOATING WHATSAPP SUPPORT
-    // =========================================================
-    function updateStoreHoursAndFloatingWA() {
-      const s = appState.settings;
-      const badge = document.getElementById('store-status-badge');
-      const footerHours = document.getElementById('footer-working-hours');
-      const mode = s.hoursMode || 'auto';
-      const openTime = s.openTime || '09:00';
-      const closeTime = s.closeTime || '22:00';
+    async function pullLiveCloudState() {
+      const endpoint = getNormalizedFirebaseUrl();
+      if (!endpoint) return;
+      try {
+        const res = await fetch(endpoint, { cache: 'no-store' });
+        if (!res.ok) return;
+        const remote = await res.json();
+        if (!remote || !Array.isArray(remote.products)) return;
 
-      if (badge) {
-        if (mode === 'hidden') {
-          badge.classList.add('hidden');
-        } else {
-          let isOpen = true;
-          if (mode === 'open') {
-            isOpen = true;
-          } else if (mode === 'closed') {
-            isOpen = false;
-          } else {
-            const now = new Date();
-            const curMins = now.getHours() * 60 + now.getMinutes();
-            const [oh, om] = openTime.split(':').map(Number);
-            const [ch, cm] = closeTime.split(':').map(Number);
-            const openMins = (oh || 0) * 60 + (om || 0);
-            const closeMins = (ch || 0) * 60 + (cm || 0);
-            if (closeMins >= openMins) {
-              isOpen = curMins >= openMins && curMins < closeMins;
-            } else {
-              isOpen = curMins >= openMins || curMins < closeMins;
-            }
-          }
-
-          badge.classList.remove('hidden');
-          if (isOpen) {
-            badge.className = 'mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600';
-            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span><span>مفتوح الآن</span>`;
-          } else {
-            badge.className = 'mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-rose-600';
-            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span><span>مغلق حالياً</span>`;
-          }
+        appState = {
+          settings: {
+            ...appState.settings,
+            ...(remote.settings || {}),
+            firebaseDbUrl: appState.settings.firebaseDbUrl || (remote.settings && remote.settings.firebaseDbUrl) || ''
+          },
+          coupons: Array.isArray(remote.coupons) ? remote.coupons : appState.coupons,
+          ordersLog: appState.ordersLog,
+          products: remote.products
+        };
+        persistState();
+        applyGlobalBranding();
+        if (window.location.hash !== '#admin') {
+          renderStorefront();
         }
-      }
-
-      if (footerHours) {
-        footerHours.textContent = mode === 'hidden' ? 'تسوق بسهولة' : `أوقات العمل: ${openTime} - ${closeTime}`;
-      }
-
-      // Floating WhatsApp Support Button
-      const floatBtn = document.getElementById('floating-whatsapp-btn');
-      if (floatBtn) {
-        const showFloat = s.showFloatingWhatsapp !== false;
-        const isAdminRoute = window.location.hash === '#admin';
-        if (showFloat && !isAdminRoute) {
-          const waNum = (s.whatsapp || '').replace(/[^\d]/g, '');
-          const helloText = `مرحباً ${s.name || ''}، لدي استفسار بخصوص منتجاتكم.`;
-          floatBtn.href = waNum
-            ? `https://wa.me/${waNum}?text=${encodeURIComponent(helloText)}`
-            : `https://wa.me/?text=${encodeURIComponent(helloText)}`;
-          floatBtn.classList.remove('hidden');
-          floatBtn.classList.add('flex');
-        } else {
-          floatBtn.classList.add('hidden');
-          floatBtn.classList.remove('flex');
-        }
+      } catch (e) {
+        // Keep cached/embedded state silently if offline or unconfigured
       }
     }
 
@@ -2892,6 +2825,7 @@
       const s = appState.settings;
       document.getElementById('setting-store-name').value = s.name || '';
       document.getElementById('setting-whatsapp').value = s.whatsapp || '';
+      document.getElementById('setting-firebase-db-url').value = s.firebaseDbUrl || '';
       document.getElementById('setting-apk-url').value = s.apkUrl || '';
       document.getElementById('setting-store-hours-mode').value = s.hoursMode || 'auto';
       document.getElementById('setting-open-time').value = s.openTime || '09:00';
@@ -2911,139 +2845,213 @@
       e.preventDefault();
       appState.settings.name = document.getElementById('setting-store-name').value.trim() || 'متجري';
       appState.settings.whatsapp = document.getElementById('setting-whatsapp').value.trim();
+      appState.settings.firebaseDbUrl = document.getElementById('setting-firebase-db-url').value.trim();
       appState.settings.apkUrl = document.getElementById('setting-apk-url').value.trim();
       appState.settings.hoursMode = document.getElementById('setting-store-hours-mode').value;
       appState.settings.openTime = document.getElementById('setting-open-time').value || '09:00';
       appState.settings.closeTime = document.getElementById('setting-close-time').value || '22:00';
       appState.settings.showFloatingWhatsapp = document.getElementById('setting-floating-whatsapp').checked;
       appState.settings.promoBanner = document.getElementById('setting-promo-banner').value.trim();
-      appState.settings.storewideDiscount = Math.min(90, Math.max(0, parseFloat(document.getElementById('setting-storewide-discount').value) || 0));
+      appState.settings.storewideDiscount = Math.min(90, Math.max(0, parseInt(document.getElementById('setting-storewide-discount').value, 10) || 0));
       appState.settings.enableSecondaryCurrency = document.getElementById('setting-enable-secondary').checked;
       appState.settings.primaryCurrency = document.getElementById('setting-primary-currency').value;
       appState.settings.secondaryCurrency = document.getElementById('setting-secondary-currency').value;
       appState.settings.exchangeRate = parseFloat(document.getElementById('setting-exchange-rate').value) || 1;
       appState.settings.deliveryFee = parseFloat(document.getElementById('setting-delivery-fee').value) || 0;
-      appState.settings.adminPassword = document.getElementById('setting-admin-password').value || '1234';
+      const newPass = document.getElementById('setting-admin-password').value.trim();
+      if (newPass.length >= 4) {
+        appState.settings.adminPassword = newPass;
+      }
 
       persistState();
       applyGlobalBranding();
+      renderStorefront();
       renderAdminDashboard();
       showToast('تم حفظ الإعدادات بنجاح', 'success');
     };
 
-    // Full JSON Backup & Restore
+    // =========================================================
+    // FULL JSON BACKUP & RESTORE
+    // =========================================================
     window.exportFullBackupJSON = function() {
       try {
-        const jsonStr = JSON.stringify(appState, null, 2);
-        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const backupPayload = {
+          app: 'StoreAJ_Backup',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          data: {
+            settings: appState.settings,
+            coupons: appState.coupons,
+            ordersLog: appState.ordersLog,
+            products: appState.products,
+            wishlist: wishlistIds
+          }
+        };
+        const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        const dateStamp = new Date().toISOString().slice(0, 10);
         a.href = url;
-        a.download = `store-backup-${dateStamp}.json`;
+        a.download = `StoreAJ-backup-${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast('تم تنزيل النسخة الاحتياطية الكاملة بنجاح', 'success');
+        showToast('تم تنزيل النسخة الاحتياطية (JSON)', 'success');
       } catch (e) {
-        showToast('حدث خطأ أثناء إنشاء النسخة الاحتياطية', 'error');
+        showToast('تعذّر تصدير النسخة الاحتياطية', 'error');
       }
     };
 
-    window.importFullBackupJSON = function(e) {
-      const file = e.target.files && e.target.files[0];
+    window.importFullBackupJSON = function(event) {
+      const file = event.target.files && event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = function(ev) {
+      reader.onload = function(e) {
         try {
-          const parsed = JSON.parse(ev.target.result);
-          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.products)) {
+          const parsed = JSON.parse(e.target.result);
+          const src = parsed.data || parsed;
+          if (!src || !Array.isArray(src.products)) {
             showToast('ملف النسخة الاحتياطية غير صالح', 'error');
             return;
           }
           appState = {
-            settings: { ...appState.settings, ...(parsed.settings || {}) },
-            coupons: Array.isArray(parsed.coupons) ? parsed.coupons : [],
-            ordersLog: Array.isArray(parsed.ordersLog) ? parsed.ordersLog : [],
-            products: parsed.products
+            settings: { ...appState.settings, ...(src.settings || {}) },
+            coupons: Array.isArray(src.coupons) ? src.coupons : [],
+            ordersLog: Array.isArray(src.ordersLog) ? src.ordersLog : [],
+            products: src.products
           };
+          if (Array.isArray(src.wishlist)) {
+            wishlistIds = src.wishlist;
+            saveWishlist();
+          }
           persistState();
           applyGlobalBranding();
           renderAdminDashboard();
-          showToast('تمت استعادة بيانات المتجر بالكامل بنجاح', 'success');
+          renderStorefront();
+          showToast('تمت استعادة النسخة الاحتياطية بنجاح', 'success');
         } catch (err) {
-          showToast('تعذّر قراءة ملف JSON', 'error');
+          showToast('خطأ في قراءة ملف JSON', 'error');
         }
-        e.target.value = '';
+        event.target.value = '';
       };
       reader.readAsText(file);
     };
 
-    // CSV Export & Import
+    // =========================================================
+    // CSV EXPORT & IMPORT
+    // =========================================================
     window.exportProductsCSV = function() {
-      const headers = ['barcode', 'name', 'category', 'price', 'oldPrice', 'inStock'];
+      const headers = ['id', 'barcode', 'name', 'category', 'price', 'oldPrice', 'stockStatus', 'options', 'image', 'description'];
       const rows = appState.products.map(p => [
-        `"${(p.barcode || '').replace(/"/g, '""')}"`,
-        `"${(p.name || '').replace(/"/g, '""')}"`,
-        `"${(p.category || '').replace(/"/g, '""')}"`,
+        p.id,
+        p.barcode || '',
+        p.name || '',
+        p.category || '',
         p.price ?? 0,
         p.oldPrice ?? '',
-        getProductStockStatus(p) !== 'out_of_stock' ? 'true' : 'false'
-      ].join(','));
+        getProductStockStatus(p),
+        Array.isArray(p.options) ? p.options.join('|') : '',
+        p.image || '',
+        (p.description || '').replace(/\r?\n/g, ' ')
+      ]);
+      const csvContent = '\uFEFF' + [headers, ...rows]
+        .map(r => r.map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(','))
+        .join('\n');
 
-      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'products_prices.csv';
+      a.download = 'store-products.csv';
       a.click();
       URL.revokeObjectURL(url);
       showToast('تم تصدير ملف CSV', 'success');
     };
 
-    window.importProductsCSV = function(e) {
-      const file = e.target.files && e.target.files[0];
+    window.importProductsCSV = function(event) {
+      const file = event.target.files && event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = function(ev) {
+      reader.onload = function(e) {
         try {
-          const lines = ev.target.result.split(/\r?\n/).filter(l => l.trim());
+          const text = e.target.result.replace(/^\uFEFF/, '');
+          const lines = text.split(/\r?\n/).filter(l => l.trim());
           if (lines.length < 2) return;
+
+          const parseCSVLine = (line) => {
+            const result = [];
+            let cur = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+              const ch = line[i];
+              if (inQuotes) {
+                if (ch === '"' && line[i + 1] === '"') {
+                  cur += '"';
+                  i++;
+                } else if (ch === '"') {
+                  inQuotes = false;
+                } else {
+                  cur += ch;
+                }
+              } else if (ch === '"') {
+                inQuotes = true;
+              } else if (ch === ',') {
+                result.push(cur);
+                cur = '';
+              } else {
+                cur += ch;
+              }
+            }
+            result.push(cur);
+            return result;
+          };
+
+          const headers = parseCSVLine(lines[0]).map(h => h.trim());
           let updatedCount = 0;
 
           for (let i = 1; i < lines.length; i++) {
-            const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
-            const [barcode, name, category, priceRaw, oldPriceRaw, inStockRaw] = cols;
-            const price = parseFloat(priceRaw);
-            if (isNaN(price)) continue;
+            const cols = parseCSVLine(lines[i]);
+            const row = {};
+            headers.forEach((h, idx) => { row[h] = (cols[idx] || '').trim(); });
 
-            const existing = appState.products.find(p => (barcode && p.barcode === barcode) || (name && p.name === name));
-            if (existing) {
-              existing.price = price;
-              if (oldPriceRaw !== '') existing.oldPrice = parseFloat(oldPriceRaw) || null;
-              if (inStockRaw !== '') {
-                const avail = inStockRaw.toLowerCase() !== 'false';
-                existing.inStock = avail;
-                existing.stockStatus = avail ? 'in_stock' : 'out_of_stock';
+            const target = appState.products.find(p =>
+              (row.id && p.id === row.id) ||
+              (row.barcode && p.barcode && p.barcode === row.barcode) ||
+              (row.name && p.name === row.name)
+            );
+
+            if (target) {
+              if (row.price !== '' && !isNaN(parseFloat(row.price))) {
+                target.price = parseFloat(row.price);
+              }
+              if (row.oldPrice !== '') {
+                target.oldPrice = isNaN(parseFloat(row.oldPrice)) ? null : parseFloat(row.oldPrice);
+              }
+              if (row.stockStatus && ['in_stock', 'low_stock', 'out_of_stock'].includes(row.stockStatus)) {
+                target.stockStatus = row.stockStatus;
+                target.inStock = row.stockStatus !== 'out_of_stock';
+              }
+              if (row.name) target.name = row.name;
+              if (row.category) target.category = row.category;
+              if (row.options) {
+                target.options = row.options.split(/[|،,]/).map(s => s.trim()).filter(Boolean);
               }
               updatedCount++;
-            } else if (name) {
-              const avail = inStockRaw ? inStockRaw.toLowerCase() !== 'false' : true;
+            } else if (row.name) {
+              const st = ['in_stock', 'low_stock', 'out_of_stock'].includes(row.stockStatus) ? row.stockStatus : 'in_stock';
               appState.products.push({
-                id: 'p-' + Date.now() + '-' + i,
-                barcode: barcode || '',
-                name,
-                category: category || 'عام',
-                price,
-                oldPrice: oldPriceRaw ? parseFloat(oldPriceRaw) : null,
-                inStock: avail,
-                stockStatus: avail ? 'in_stock' : 'out_of_stock',
-                options: [],
-                reviews: [],
-                description: '',
-                image: '',
+                id: row.id || ('p-' + Date.now() + '-' + i),
+                barcode: row.barcode || '',
+                name: row.name,
+                category: row.category || 'عام',
+                price: parseFloat(row.price) || 0,
+                oldPrice: row.oldPrice ? parseFloat(row.oldPrice) : null,
+                stockStatus: st,
+                inStock: st !== 'out_of_stock',
+                options: row.options ? row.options.split(/[|،,]/).map(s => s.trim()).filter(Boolean) : [],
+                image: row.image || '',
+                description: row.description || '',
                 orderCount: 0,
-                createdAt: Date.now()
+                reviews: [],
+                createdAt: Date.now() - i
               });
               updatedCount++;
             }
@@ -3051,75 +3059,57 @@
 
           persistState();
           renderAdminDashboard();
-          showToast(`تم تحديث ${updatedCount} منتج من الملف`, 'success');
+          showToast(`تم تحديث/استيراد ${updatedCount} منتج بنجاح`, 'success');
         } catch (err) {
           showToast('تعذّر قراءة ملف CSV', 'error');
         }
-        e.target.value = '';
+        event.target.value = '';
       };
-      reader.readAsText(file);
+      reader.readAsText(file, 'utf-8');
     };
 
+    // =========================================================
+    // EXPORT DEPLOYABLE SINGLE-FILE HTML
+    // =========================================================
     window.exportDeployableHTML = function() {
       try {
-        const docClone = document.documentElement.cloneNode(true);
-        const dataScript = docClone.querySelector('#store-initial-data');
+        const cloneDoc = document.documentElement.cloneNode(true);
+        const dataScript = cloneDoc.querySelector('#store-initial-data');
         if (dataScript) {
-          dataScript.textContent = '\n' + JSON.stringify(appState, null, 2) + '\n  ';
+          const exportPayload = {
+            settings: appState.settings,
+            coupons: appState.coupons,
+            ordersLog: appState.ordersLog,
+            products: appState.products
+          };
+          dataScript.textContent = '\n' + JSON.stringify(exportPayload, null, 2) + '\n';
         }
-        const fullHtml = '<!DOCTYPE html>\n' + docClone.outerHTML;
-        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+
+        const htmlString = '<!DOCTYPE html>\n' + cloneDoc.outerHTML;
+        const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
         a.download = 'index.html';
         a.click();
         URL.revokeObjectURL(url);
-        showToast('تم تنزيل ملف index.html جاهزاً للرفع', 'success');
+        showToast('تم تجهيز ملف index.html المحدّث للرفع على GitHub', 'success');
       } catch (e) {
         console.error(e);
-        showToast('حدث خطأ أثناء تصدير الملف', 'error');
+        showToast('حدث خطأ أثناء تجهيز ملف index.html', 'error');
       }
     };
 
     // =========================================================
-    // SHOPPING CART & CHECKOUT (WITH GIFT CARD / ORDER NOTE)
+    // CART, COUPONS, DELIVERY & WHATSAPP CHECKOUT
     // =========================================================
     window.toggleCartDrawer = function(open) {
       const drawer = document.getElementById('cart-drawer');
-      if (!drawer) return;
       if (open) {
-        renderCart();
         drawer.classList.remove('hidden');
+        renderCart();
       } else {
         drawer.classList.add('hidden');
-      }
-    };
-
-    window.toggleCouponBox = function() {
-      const box = document.getElementById('cart-coupon-box');
-      if (box) box.classList.toggle('hidden');
-    };
-
-    window.applyCartCoupon = function() {
-      const input = document.getElementById('cart-coupon-input');
-      const statusEl = document.getElementById('cart-coupon-status');
-      const code = (input?.value || '').trim().toUpperCase();
-      if (!code) return;
-
-      const found = (appState.coupons || []).find(c => c.code === code && c.active !== false);
-      if (found) {
-        appliedCoupon = found;
-        statusEl.textContent = `تم تطبيق خصم ${found.discount}%`;
-        statusEl.className = 'text-xs font-bold mt-1.5 text-brand-600';
-        statusEl.classList.remove('hidden');
-        renderCart();
-      } else {
-        appliedCoupon = null;
-        statusEl.textContent = 'كود الخصم غير صالح';
-        statusEl.className = 'text-xs font-bold mt-1.5 text-rose-600';
-        statusEl.classList.remove('hidden');
-        renderCart();
       }
     };
 
@@ -3127,65 +3117,124 @@
       const prod = appState.products.find(p => p.id === productId);
       if (!prod || getProductStockStatus(prod) === 'out_of_stock') return;
 
-      const opt = chosenOption || (Array.isArray(prod.options) && prod.options.length > 0 ? prod.options[0] : '');
+      const opt = chosenOption || (Array.isArray(prod.options) && prod.options[0]) || '';
       const existing = cart.find(item => item.id === productId && (item.option || '') === opt);
       if (existing) {
         existing.qty += 1;
       } else {
         cart.push({ id: productId, qty: 1, option: opt });
       }
-      renderCart();
-      showToast('أُضيف المنتج إلى السلة', 'success');
+      updateCartBadge();
+      showToast(`تمت إضافة "${prod.name}" للسلة`, 'success');
     };
 
     window.updateCartQty = function(index, delta) {
-      if (!cart[index]) return;
-      cart[index].qty += delta;
-      if (cart[index].qty <= 0) {
+      const item = cart[index];
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) {
         cart.splice(index, 1);
+      }
+      updateCartBadge();
+      renderCart();
+    };
+
+    window.removeCartItem = function(index) {
+      cart.splice(index, 1);
+      updateCartBadge();
+      renderCart();
+    };
+
+    function updateCartBadge() {
+      const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+      const badge = document.getElementById('cart-count-badge');
+      if (badge) badge.textContent = totalQty;
+    }
+
+    window.toggleCouponBox = function() {
+      const box = document.getElementById('cart-coupon-box');
+      if (box) box.classList.toggle('hidden');
+    };
+
+    window.applyCartCoupon = function() {
+      const codeInput = document.getElementById('cart-coupon-input');
+      const statusEl = document.getElementById('cart-coupon-status');
+      const code = (codeInput.value || '').trim().toUpperCase();
+      if (!code) return;
+
+      const found = (appState.coupons || []).find(c => c.active !== false && c.code.toUpperCase() === code);
+      if (found) {
+        appliedCoupon = found;
+        statusEl.textContent = `تم تطبيق خصم ${found.discount}%`;
+        statusEl.className = 'text-xs font-bold mt-1.5 text-brand-600 block';
+      } else {
+        appliedCoupon = null;
+        statusEl.textContent = 'كود الخصم غير صحيح';
+        statusEl.className = 'text-xs font-bold mt-1.5 text-rose-600 block';
       }
       renderCart();
     };
 
     window.renderCart = function() {
-      const badge = document.getElementById('cart-count-badge');
       const container = document.getElementById('cart-items-container');
-      const optionsBox = document.getElementById('cart-checkout-options');
+      const checkoutOpts = document.getElementById('cart-checkout-options');
       const footer = document.getElementById('cart-footer');
+      const deliveryMethod = document.querySelector('input[name="delivery-method"]:checked')?.value || 'pickup';
+      const deliveryFields = document.getElementById('delivery-details-fields');
+
+      if (deliveryFields) {
+        if (deliveryMethod === 'delivery') {
+          deliveryFields.classList.remove('hidden');
+          const phoneInp = document.getElementById('customer-phone');
+          if (phoneInp && !phoneInp.value && currentCustomer && currentCustomer.phone) {
+            phoneInp.value = currentCustomer.phone;
+          }
+        } else {
+          deliveryFields.classList.add('hidden');
+        }
+      }
+
       const custPill = document.getElementById('cart-customer-pill');
       const loginReqBox = document.getElementById('cart-login-required-box');
       const waSubmitBtn = document.getElementById('cart-whatsapp-submit-btn');
 
-      const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
-      if (badge) badge.textContent = totalQty;
+      if (currentCustomer && currentCustomer.verified) {
+        if (custPill) {
+          custPill.classList.remove('hidden');
+          document.getElementById('cart-customer-name').textContent = getCustomerFullName(currentCustomer);
+          document.getElementById('cart-customer-phone').textContent = currentCustomer.phone || '';
+        }
+        if (loginReqBox) loginReqBox.classList.add('hidden');
+        if (waSubmitBtn) waSubmitBtn.classList.remove('hidden');
+      } else {
+        if (custPill) custPill.classList.add('hidden');
+        if (loginReqBox) loginReqBox.classList.remove('hidden');
+        if (waSubmitBtn) waSubmitBtn.classList.add('hidden');
+      }
 
       if (cart.length === 0) {
         container.innerHTML = `
           <div class="py-16 text-center space-y-2">
-            <div class="w-12 h-12 rounded-2xl bg-zinc-100 text-zinc-400 flex items-center justify-center mx-auto">
-              <i class="fa-solid fa-bag-shopping text-lg"></i>
-            </div>
-            <p class="text-sm font-bold text-zinc-700">سلة المشتريات فارغة</p>
-            <p class="text-xs text-zinc-400">أضف المنتجات التي تعجبك للبدء بالطلب</p>
+            <i class="fa-solid fa-bag-shopping text-2xl text-zinc-300"></i>
+            <p class="text-xs font-bold text-zinc-400">السلة فارغة حالياً</p>
           </div>
         `;
-        optionsBox.classList.add('hidden');
+        checkoutOpts.classList.add('hidden');
         footer.classList.add('hidden');
-        custPill.classList.add('hidden');
         return;
       }
 
-      optionsBox.classList.remove('hidden');
+      checkoutOpts.classList.remove('hidden');
       footer.classList.remove('hidden');
 
-      const fallbackImg = 'https://placehold.co/100x100/f4f4f5/71717a?text=منتج';
       let subtotal = 0;
+      const fallbackImg = 'https://placehold.co/100x100/f4f4f5/71717a?text=منتج';
 
       container.innerHTML = cart.map((item, idx) => {
         const prod = appState.products.find(p => p.id === item.id);
         if (!prod) return '';
-        const priceInfo = getEffectiveProductPrices(prod);
-        const lineTotal = priceInfo.finalPrice * item.qty;
+        const unitPrice = getEffectiveProductPrices(prod).finalPrice;
+        const lineTotal = unitPrice * item.qty;
         subtotal += lineTotal;
 
         return `
@@ -3193,196 +3242,327 @@
             <img src="${escapeHtml(prod.image || fallbackImg)}" onerror="this.onerror=null;this.src='${fallbackImg}';" class="w-14 h-14 rounded-xl object-cover bg-white shrink-0" />
             <div class="flex-1 min-w-0">
               <h4 class="text-xs font-bold text-zinc-900 truncate">${escapeHtml(prod.name)}</h4>
-              ${item.option ? `<span class="inline-block text-[10px] font-bold text-zinc-500 bg-white border border-zinc-200 px-1.5 py-0.5 rounded mt-0.5">${escapeHtml(item.option)}</span>` : ''}
-              <div class="text-xs font-extrabold text-brand-700 mt-0.5">${formatPrimaryPrice(lineTotal)}</div>
+              ${item.option ? `<div class="text-[10px] font-bold text-brand-700">الخيار: ${escapeHtml(item.option)}</div>` : ''}
+              <div class="text-xs font-extrabold text-zinc-700 mt-0.5">${formatPrimaryPrice(lineTotal)}</div>
             </div>
-            <div class="flex items-center gap-1.5 bg-white rounded-xl border border-zinc-200 p-1">
-              <button onclick="updateCartQty(${idx}, -1)" class="w-6 h-6 rounded-lg hover:bg-zinc-100 text-zinc-700 text-xs font-bold">-</button>
-              <span class="w-5 text-center text-xs font-extrabold">${item.qty}</span>
-              <button onclick="updateCartQty(${idx}, 1)" class="w-6 h-6 rounded-lg hover:bg-zinc-100 text-zinc-700 text-xs font-bold">+</button>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="updateCartQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-white border border-zinc-200 text-xs font-bold hover:bg-zinc-100">-</button>
+              <span class="w-6 text-center text-xs font-extrabold">${item.qty}</span>
+              <button type="button" onclick="updateCartQty(${idx}, 1)" class="w-7 h-7 rounded-lg bg-white border border-zinc-200 text-xs font-bold hover:bg-zinc-100">+</button>
+              <button type="button" onclick="removeCartItem(${idx})" class="w-7 h-7 rounded-lg text-zinc-400 hover:text-rose-600 flex items-center justify-center">
+                <i class="fa-solid fa-trash text-[11px]"></i>
+              </button>
             </div>
           </div>
         `;
       }).join('');
 
-      const deliveryMethod = document.querySelector('input[name="delivery-method"]:checked')?.value || 'pickup';
-      const delFields = document.getElementById('delivery-details-fields');
-      if (deliveryMethod === 'delivery') {
-        delFields.classList.remove('hidden');
-        const phoneInput = document.getElementById('customer-phone');
-        if (phoneInput && !phoneInput.value && currentCustomer?.phone) {
-          phoneInput.value = currentCustomer.phone;
-        }
-      } else {
-        delFields.classList.add('hidden');
-      }
-
-      const discountAmount = appliedCoupon ? (subtotal * (appliedCoupon.discount / 100)) : 0;
+      const discountPct = appliedCoupon ? appliedCoupon.discount : 0;
+      const discountAmount = (subtotal * discountPct) / 100;
+      const afterDiscount = Math.max(0, subtotal - discountAmount);
       const deliveryFee = deliveryMethod === 'delivery' ? (Number(appState.settings.deliveryFee) || 0) : 0;
-      const grandTotal = Math.max(0, subtotal - discountAmount + deliveryFee);
+      const finalTotal = afterDiscount + deliveryFee;
 
       document.getElementById('cart-subtotal-text').textContent = formatPrimaryPrice(subtotal);
 
-      const discountRow = document.getElementById('cart-discount-row');
-      if (appliedCoupon && discountAmount > 0) {
-        discountRow.classList.remove('hidden');
-        document.getElementById('cart-discount-percent').textContent = appliedCoupon.discount;
+      const discRow = document.getElementById('cart-discount-row');
+      if (discountPct > 0) {
+        discRow.classList.remove('hidden');
+        discRow.classList.add('flex');
+        document.getElementById('cart-discount-percent').textContent = discountPct;
         document.getElementById('cart-discount-text').textContent = `- ${formatPrimaryPrice(discountAmount)}`;
       } else {
-        discountRow.classList.add('hidden');
+        discRow.classList.add('hidden');
+        discRow.classList.remove('flex');
       }
 
-      const deliveryRow = document.getElementById('cart-delivery-row');
-      if (deliveryMethod === 'delivery') {
-        deliveryRow.classList.remove('hidden');
-        document.getElementById('cart-delivery-text').textContent = `+ ${formatPrimaryPrice(deliveryFee)}`;
+      const delRow = document.getElementById('cart-delivery-row');
+      if (deliveryFee > 0) {
+        delRow.classList.remove('hidden');
+        delRow.classList.add('flex');
+        document.getElementById('cart-delivery-text').textContent = formatPrimaryPrice(deliveryFee);
       } else {
-        deliveryRow.classList.add('hidden');
+        delRow.classList.add('hidden');
+        delRow.classList.remove('flex');
       }
 
-      document.getElementById('cart-total-primary').textContent = formatPrimaryPrice(grandTotal);
+      document.getElementById('cart-total-primary').textContent = formatPrimaryPrice(finalTotal);
       const secEl = document.getElementById('cart-total-secondary');
       if (appState.settings.enableSecondaryCurrency) {
         secEl.classList.remove('hidden');
-        secEl.textContent = formatSecondaryPrice(grandTotal);
+        secEl.textContent = formatSecondaryPrice(finalTotal);
       } else {
         secEl.classList.add('hidden');
-      }
-
-      if (currentCustomer && currentCustomer.verified) {
-        custPill.classList.remove('hidden');
-        document.getElementById('cart-customer-name').textContent = getCustomerFullName(currentCustomer);
-        document.getElementById('cart-customer-phone').textContent = currentCustomer.phone || '';
-        loginReqBox.classList.add('hidden');
-        waSubmitBtn.classList.remove('hidden');
-      } else {
-        custPill.classList.add('hidden');
-        loginReqBox.classList.remove('hidden');
-        waSubmitBtn.classList.add('hidden');
       }
     };
 
     window.checkoutViaWhatsApp = function() {
+      if (cart.length === 0) return;
+
       if (!currentCustomer || !currentCustomer.verified) {
-        showToast('يرجى تسجيل الدخول وتأكيد رقمك أولاً لإتمام الطلب', 'error');
+        showToast('يرجى تسجيل الدخول وتأكيد رقمك أولاً لإتمام الطلب', 'info');
         promptLoginFromCart();
         return;
       }
 
-      if (cart.length === 0) return;
-
+      const customerName = getCustomerFullName(currentCustomer);
+      const customerPhone = (currentCustomer.phone || '').trim();
       const deliveryMethod = document.querySelector('input[name="delivery-method"]:checked')?.value || 'pickup';
-      const phone = (document.getElementById('customer-phone')?.value || currentCustomer.phone || '').trim();
-      const address = (document.getElementById('customer-address')?.value || '').trim();
+      const phoneInput = (document.getElementById('customer-phone')?.value || '').trim() || customerPhone;
+      const addressInput = (document.getElementById('customer-address')?.value || '').trim();
       const orderNote = (document.getElementById('cart-order-note')?.value || '').trim();
 
-      if (deliveryMethod === 'delivery' && (!phone || !address)) {
-        showToast('يرجى إدخال رقم الهاتف والعنوان للتوصيل', 'error');
-        return;
+      if (deliveryMethod === 'delivery') {
+        if (!phoneInput || !addressInput) {
+          showToast('يرجى إدخال رقم الهاتف والعنوان للتوصيل', 'error');
+          return;
+        }
       }
 
       let subtotal = 0;
-      const itemLines = [];
+      const lines = [];
+      const orderItemsSnapshot = [];
 
-      cart.forEach(item => {
+      cart.forEach((item, idx) => {
         const prod = appState.products.find(p => p.id === item.id);
         if (!prod) return;
-        const priceInfo = getEffectiveProductPrices(prod);
-        const lineTotal = priceInfo.finalPrice * item.qty;
+        const unitPrice = getEffectiveProductPrices(prod).finalPrice;
+        const lineTotal = unitPrice * item.qty;
         subtotal += lineTotal;
-        const optPart = item.option ? ` [${item.option}]` : '';
-        itemLines.push(`• ${prod.name}${optPart} (×${item.qty}) = ${formatPrimaryPrice(lineTotal)}`);
 
         prod.orderCount = (Number(prod.orderCount) || 0) + item.qty;
+        orderItemsSnapshot.push({ id: prod.id, qty: item.qty, option: item.option || '' });
+
+        const optLabel = item.option ? ` (${item.option})` : '';
+        lines.push(`${idx + 1}. ${prod.name}${optLabel} × ${item.qty} = ${formatPrimaryPrice(lineTotal)}`);
       });
 
-      const discountAmount = appliedCoupon ? (subtotal * (appliedCoupon.discount / 100)) : 0;
+      const discountPct = appliedCoupon ? appliedCoupon.discount : 0;
+      const discountAmount = (subtotal * discountPct) / 100;
+      const afterDiscount = Math.max(0, subtotal - discountAmount);
       const deliveryFee = deliveryMethod === 'delivery' ? (Number(appState.settings.deliveryFee) || 0) : 0;
-      const grandTotal = Math.max(0, subtotal - discountAmount + deliveryFee);
+      const finalTotal = afterDiscount + deliveryFee;
 
-      const storeName = appState.settings.name || 'المتجر';
-      const fullName = getCustomerFullName(currentCustomer);
-      const deliveryLabel = deliveryMethod === 'delivery' ? 'توصيل للمنزل' : 'استلام من المحل';
+      const totalFormatted = appState.settings.enableSecondaryCurrency
+        ? `${formatPrimaryPrice(finalTotal)} (${formatSecondaryPrice(finalTotal)})`
+        : formatPrimaryPrice(finalTotal);
 
-      let msg = `*طلب جديد من ${storeName}*\n`;
-      msg += `👤 الزبون: ${fullName}\n`;
-      msg += `📱 الهاتف المؤكّد: ${phone || currentCustomer.phone}\n`;
-      msg += `🚚 الاستلام: ${deliveryLabel}\n`;
-      if (deliveryMethod === 'delivery' && address) {
-        msg += `📍 العنوان: ${address}\n`;
-      }
-      if (orderNote) {
-        msg += `🎁 ملاحظة / هدية: ${orderNote}\n`;
-      }
-      msg += `\n*المنتجات:*\n${itemLines.join('\n')}\n\n`;
-      msg += `المجموع: ${formatPrimaryPrice(subtotal)}\n`;
-      if (appliedCoupon && discountAmount > 0) {
-        msg += `الخصم (${appliedCoupon.discount}%): -${formatPrimaryPrice(discountAmount)}\n`;
+      const messageParts = [
+        `مرحباً *${appState.settings.name || 'المتجر'}*، أود إرسال طلب جديد:`,
+        `الزبون: *${customerName}* (مؤكّد ✅)`,
+        `رقم الحساب: ${customerPhone}`,
+        ``,
+        ...lines,
+        ``
+      ];
+
+      if (discountPct > 0) {
+        messageParts.push(`الخصم (${appliedCoupon.code} - ${discountPct}%): -${formatPrimaryPrice(discountAmount)}`);
       }
       if (deliveryMethod === 'delivery') {
-        msg += `التوصيل: +${formatPrimaryPrice(deliveryFee)}\n`;
+        messageParts.push(`طريقة الاستلام: توصيل للمنزل (+${formatPrimaryPrice(deliveryFee)})`);
+        messageParts.push(`رقم التواصل: ${phoneInput}`);
+        messageParts.push(`العنوان: ${addressInput}`);
+      } else {
+        messageParts.push(`طريقة الاستلام: استلام من المحل`);
       }
-      msg += `*الإجمالي النهائي: ${formatPrimaryPrice(grandTotal)}*`;
-      if (appState.settings.enableSecondaryCurrency) {
-        msg += ` (${formatSecondaryPrice(grandTotal)})`;
+
+      if (orderNote) {
+        messageParts.push(`🎁 بطاقة هدية / ملاحظة: ${orderNote}`);
       }
 
-      const summaryText = cart.map(c => {
-        const p = appState.products.find(x => x.id === c.id);
-        if (!p) return '';
-        return `${p.name}${c.option ? ` (${c.option})` : ''} ×${c.qty}`;
-      }).filter(Boolean).join('، ');
+      messageParts.push(`*الإجمالي النهائي: ${totalFormatted}*`);
 
-      const orderDate = new Date().toLocaleDateString('ar-EG');
-      const totalFormatted = formatPrimaryPrice(grandTotal);
+      const summaryText = lines.map(l => l.replace(/^\d+\.\s*/, '')).join('، ');
+      const dateStr = new Date().toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+      const deliveryLabel = deliveryMethod === 'delivery' ? 'توصيل للمنزل' : 'استلام من المحل';
 
-      if (!Array.isArray(currentCustomer.orders)) currentCustomer.orders = [];
-      currentCustomer.orders.unshift({
-        date: orderDate,
-        totalText: totalFormatted,
-        summary: summaryText,
-        items: cart.map(c => ({ id: c.id, qty: c.qty, option: c.option || '' }))
-      });
-      saveCustomerAccount();
-
-      if (!Array.isArray(appState.ordersLog)) appState.ordersLog = [];
-      appState.ordersLog.unshift({
-        date: orderDate,
-        customerName: fullName,
-        customerPhone: phone || currentCustomer.phone,
+      const orderRecord = {
+        date: dateStr,
+        customerName,
+        customerPhone: phoneInput,
         deliveryLabel,
+        summary: summaryText,
         note: orderNote,
         totalText: totalFormatted,
-        summary: summaryText
-      });
+        items: orderItemsSnapshot
+      };
+
+      currentCustomer.orders = Array.isArray(currentCustomer.orders) ? currentCustomer.orders : [];
+      currentCustomer.orders.unshift(orderRecord);
+      saveCustomerAccount();
+
+      appState.ordersLog = Array.isArray(appState.ordersLog) ? appState.ordersLog : [];
+      appState.ordersLog.unshift(orderRecord);
       persistState();
 
       const waNumber = (appState.settings.whatsapp || '').replace(/[^\d]/g, '');
+      const encodedMsg = encodeURIComponent(messageParts.join('\n'));
       const waUrl = waNumber
-        ? `https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`
-        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+        ? `https://wa.me/${waNumber}?text=${encodedMsg}`
+        : `https://wa.me/?text=${encodedMsg}`;
 
-      cart = [];
-      appliedCoupon = null;
-      const noteEl = document.getElementById('cart-order-note');
-      if (noteEl) noteEl.value = '';
-      renderCart();
-      toggleCartDrawer(false);
-      showToast('تم تجهيز الطلب وإرساله إلى واتساب', 'success');
       window.open(waUrl, '_blank');
     };
 
-    // Boot application
+    // =========================================================
+    // STORE WORKING HOURS, FLOATING WHATSAPP & FORMATTING HELPERS
+    // =========================================================
+    function isStoreCurrentlyOpen() {
+      const mode = appState.settings.hoursMode || 'auto';
+      if (mode === 'hidden') return null;
+      if (mode === 'open') return true;
+      if (mode === 'closed') return false;
+
+      const now = new Date();
+      const curMinutes = now.getHours() * 60 + now.getMinutes();
+      const [openH, openM] = (appState.settings.openTime || '09:00').split(':').map(Number);
+      const [closeH, closeM] = (appState.settings.closeTime || '22:00').split(':').map(Number);
+      const openMins = (isNaN(openH) ? 9 : openH) * 60 + (isNaN(openM) ? 0 : openM);
+      const closeMins = (isNaN(closeH) ? 22 : closeH) * 60 + (isNaN(closeM) ? 0 : closeM);
+
+      if (openMins <= closeMins) {
+        return curMinutes >= openMins && curMinutes <= closeMins;
+      }
+      return curMinutes >= openMins || curMinutes <= closeMins;
+    }
+
+    function updateStoreHoursAndFloatingWA() {
+      const badge = document.getElementById('store-status-badge');
+      const footerHours = document.getElementById('footer-working-hours');
+      const isAdminRoute = window.location.hash === '#admin';
+      const status = isStoreCurrentlyOpen();
+
+      if (badge) {
+        if (status === null || isAdminRoute) {
+          badge.classList.add('hidden');
+        } else {
+          badge.classList.remove('hidden');
+          if (status) {
+            badge.className = 'mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-brand-700';
+            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-brand-600"></span><span>مفتوح الآن</span>`;
+          } else {
+            badge.className = 'mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-rose-600';
+            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span><span>مغلق حالياً</span>`;
+          }
+        }
+      }
+
+      if (footerHours) {
+        if ((appState.settings.hoursMode || 'auto') === 'hidden') {
+          footerHours.textContent = 'تسوق بسهولة';
+        } else {
+          footerHours.textContent = `أوقات العمل: ${appState.settings.openTime || '09:00'} - ${appState.settings.closeTime || '22:00'}`;
+        }
+      }
+
+      const floatingWA = document.getElementById('floating-whatsapp-btn');
+      if (floatingWA) {
+        const showWA = appState.settings.showFloatingWhatsapp !== false && !isAdminRoute;
+        if (showWA) {
+          floatingWA.classList.remove('hidden');
+          floatingWA.classList.add('flex');
+          const waNum = (appState.settings.whatsapp || '').replace(/[^\d]/g, '');
+          const greeting = encodeURIComponent(`مرحباً ${appState.settings.name || 'المتجر'}، لدي استفسار بخصوص المنتجات.`);
+          floatingWA.href = waNum ? `https://wa.me/${waNum}?text=${greeting}` : `https://wa.me/?text=${greeting}`;
+        } else {
+          floatingWA.classList.add('hidden');
+          floatingWA.classList.remove('flex');
+        }
+      }
+    }
+
+    function formatPrimaryPrice(amount) {
+      const num = Number(amount) || 0;
+      const curr = appState.settings.primaryCurrency || '$';
+      const formatted = Number.isInteger(num) ? num.toLocaleString('en-US') : num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return `${formatted} ${curr}`;
+    }
+
+    function formatSecondaryPrice(primaryAmount) {
+      const rate = Number(appState.settings.exchangeRate) || 1;
+      const converted = (Number(primaryAmount) || 0) * rate;
+      const curr = appState.settings.secondaryCurrency || 'ل.س';
+      const formatted = Math.round(converted).toLocaleString('en-US');
+      return `${formatted} ${curr}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    window.togglePasswordVisibility = function(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const icon = btn ? btn.querySelector('i') : null;
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        if (icon) { icon.classList.remove('fa-eye'); icon.classList.add('fa-eye-slash'); }
+      } else {
+        inp.type = 'password';
+        if (icon) { icon.classList.remove('fa-eye-slash'); icon.classList.add('fa-eye'); }
+      }
+    };
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const toneClass = type === 'success'
+        ? 'bg-zinc-900 text-white'
+        : (type === 'error' ? 'bg-rose-600 text-white' : 'bg-zinc-800 text-white');
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold transition-all duration-300 ${toneClass}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+
+      okBtn.onclick = () => {
+        cleanup();
+        if (typeof onConfirm === 'function') onConfirm();
+      };
+      cancelBtn.onclick = cleanup;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
     window.addEventListener('hashchange', handleRoute);
     window.addEventListener('online', updateNetworkBanner);
     window.addEventListener('offline', updateNetworkBanner);
-    window.addEventListener('DOMContentLoaded', () => {
+
+    document.addEventListener('DOMContentLoaded', function() {
+      const yearEl = document.getElementById('footer-year');
+      if (yearEl) yearEl.textContent = new Date().getFullYear();
+
       updateNetworkBanner();
       applyGlobalBranding();
+      updateCartBadge();
       handleRoute();
-      renderCart();
-
       setInterval(updateStoreHoursAndFloatingWA, 60000);
+      pullLiveCloudState();
 
       setTimeout(() => {
         const splash = document.getElementById('app-splash-screen');
