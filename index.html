@@ -213,6 +213,21 @@
   </button>
 
   <!-- نافذة تفاصيل المنتج -->
+  <!-- نافذة تسجيل دخول المدير (للنشر على Firebase) -->
+  <div id="adminLoginModal" class="hidden fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <form onsubmit="submitAdminLogin(event)" class="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-5 space-y-3">
+      <h3 class="font-black text-base text-slate-900">🔐 تسجيل دخول المدير</h3>
+      <p class="text-xs text-slate-600">أدخل بريد وكلمة سر حساب المدير في Firebase لنشر التعديلات.</p>
+      <input type="email" id="adminLoginEmail" required autocomplete="username" dir="ltr" placeholder="admin@example.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+      <input type="password" id="adminLoginPassword" required autocomplete="current-password" dir="ltr" placeholder="كلمة السر" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+      <p id="adminLoginError" class="hidden text-xs font-bold text-rose-600"></p>
+      <div class="flex gap-2">
+        <button type="submit" id="adminLoginSubmitBtn" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black">دخول ونشر</button>
+        <button type="button" onclick="cancelAdminLogin()" class="px-4 py-2.5 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">إلغاء</button>
+      </div>
+    </form>
+  </div>
+
   <div id="productModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl">
       <div class="relative">
@@ -234,6 +249,7 @@
         </div>
 
         <p id="modalProductDesc" class="text-sm text-slate-600 leading-relaxed"></p>
+        <div id="modalProductStock" class="hidden"></div>
 
         <!-- خيارات المنتج إن وجدت -->
         <div id="modalOptionsContainer" class="hidden space-y-1.5">
@@ -493,6 +509,12 @@
             </label>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input type="text" id="prodBarcode" inputmode="numeric" placeholder="الباركود / كود المادة (اختياري)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" dir="ltr" />
+            <div>
+              <input type="number" step="1" min="0" id="prodStock" placeholder="الكمية المتوفرة (اتركه فارغاً = غير محدودة)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input type="url" id="prodImage" placeholder="رابط صورة المنتج (URL)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
             <input type="file" id="prodImageFile" accept="image/*" onchange="handleProductImageUpload(event)" class="text-xs text-slate-600 py-1.5" />
           </div>
@@ -503,6 +525,7 @@
           </div>
         </form>
 
+        <input type="search" id="adminProductSearch" oninput="renderAdminProductsList()" placeholder="🔍 ابحث بالاسم أو الباركود..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
         <div id="adminProductsList" class="space-y-2">
         <div class="flex items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
           <div class="flex items-center gap-3">
@@ -680,6 +703,13 @@
             <button type="button" onclick="testFirebaseConnection()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 font-black text-xs">فحص الاتصال</button>
           </div>
           <p id="firebaseStatusMsg" class="text-xs font-bold text-slate-600"></p>
+          <label class="block text-xs font-black text-amber-900 pt-2">🔑 مفتاح Firebase (Web API Key) — لحماية النشر بكلمة سر:</label>
+          <input type="text" id="setFirebaseApiKey" dir="ltr" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm" />
+          <p class="text-[11px] text-slate-600">عند تعبئة هذا الحقل سيُطلب منك البريد وكلمة السر الخاصة بالمدير قبل النشر. هذا المفتاح ليس سرياً ويمكن أن يظهر في الموقع.</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="adminAuthStatus" class="text-xs font-bold text-slate-700"></span>
+            <button type="button" onclick="adminSignOut()" class="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-bold">تسجيل خروج المدير</button>
+          </div>
         </div>
 
         <!-- إعدادات تسجيل دخول الزبائن وتأكيد OTP -->
@@ -709,53 +739,58 @@
   <!-- بيانات المتجر الافتراضية المدمجة -->
   <script id="STORE_BOOTSTRAP_DATA" type="application/json">
   {
-    "buildVersion": "2026.12.05.11",
-    "settings": {
-      "storeName": "AJ Store",
-      "whatsapp": "963900000000",
-      "currency": "$",
-      "secondaryCurrencyEnabled": true,
-      "secondaryCurrency": "ل.س جديدة",
-      "exchangeRate": 100,
-      "shippingFee": 3,
-      "freeShippingMin": 50,
-      "announcement": "أهلاً بكم في متجر AJ Store — اطلب الآن ويصلك بأسرع وقت!",
-      "appDownloadUrl": "",
-      "firebaseUrl": "",
-      "requireCustomerOtp": true
-    },
+    "buildVersion": "2026.12.04.10",
     "coupons": [
-      { "code": "APP10", "percent": 10 }
+      {
+        "code": "APP10",
+        "percent": 10
+      }
     ],
     "products": [
       {
-        "id": "p1",
-        "name": "سماعة بلوتوث لاسلكية برو",
-        "price": 25,
-        "oldPrice": 35,
         "category": "إلكترونيات",
+        "desc": "صوت نقي وعزل ضوضاء ممتاز مع بطارية تدوم طويلاً وشحن سريع.",
         "featured": true,
-        "options": "أبيض, أسود",
+        "id": "p1",
         "image": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80",
-        "desc": "صوت نقي وعزل ضوضاء ممتاز مع بطارية تدوم طويلاً وشحن سريع."
+        "name": "سماعة بلوتوث لاسلكية برو",
+        "oldPrice": 35,
+        "options": "أبيض, أسود",
+        "price": 31.5
       },
       {
-        "id": "p2",
-        "name": "ساعة ذكية رياضية مقاومة للماء",
-        "price": 40,
-        "oldPrice": 55,
         "category": "ساعات",
+        "desc": "تتبع النشاط الرياضي ونبضات القلب مع إشعارات المكالمات والرسائل.",
         "featured": true,
-        "options": "أسود, فضي",
+        "id": "p2",
         "image": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80",
-        "desc": "تتبع النشاط الرياضي ونبضات القلب مع إشعارات المكالمات والرسائل."
+        "name": "ساعة ذكية رياضية مقاومة للماء",
+        "oldPrice": 55,
+        "options": "أسود, فضي",
+        "price": 40
       }
-    ]
+    ],
+    "settings": {
+      "announcement": "أهلاً بكم في ماركت أبو جبس",
+      "appDownloadUrl": "https://www.mediafire.com/file/3lwryltv155xy8q/AJ-store.apk/file",
+      "currency": "$",
+      "exchangeRate": 155,
+      "firebaseUrl": "https://mystore07-95845-default-rtdb.asia-southeast1.firebasedatabase.app",
+      "freeShippingMin": 50,
+      "secondaryCurrency": "ل.س جديدة",
+      "secondaryCurrencyEnabled": true,
+      "shippingFee": 3,
+      "storeName": "ماركت أبو جبس",
+      "whatsapp": "963982652507",
+      "firebaseApiKey": "AIzaSyCM0IzGCv_B-avRv4ofz6vc3BGPXW2-SHs",
+      "requireCustomerOtp": true
+    },
+    "updatedAt": 1796412558316
   }
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.05.11";
+    const STORE_BUILD_VERSION = "2026.12.06.01";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -821,6 +856,9 @@
         if (saved && saved.settings) {
           if (!saved.settings.firebaseUrl && boot.settings.firebaseUrl) {
             saved.settings.firebaseUrl = boot.settings.firebaseUrl;
+          }
+          if (!saved.settings.firebaseApiKey && boot.settings.firebaseApiKey) {
+            saved.settings.firebaseApiKey = boot.settings.firebaseApiKey;
           }
           if (!saved.settings.appDownloadUrl && boot.settings.appDownloadUrl) {
             saved.settings.appDownloadUrl = boot.settings.appDownloadUrl;
@@ -1123,6 +1161,9 @@
         const remoteData = await res.json();
         if (remoteData && remoteData.settings) {
           remoteData.settings.firebaseUrl = fbUrl;
+          if (!remoteData.settings.firebaseApiKey && storeState?.settings?.firebaseApiKey) {
+            remoteData.settings.firebaseApiKey = storeState.settings.firebaseApiKey;
+          }
           storeState = remoteData;
           saveLocalState();
           applyStoreUI();
@@ -1297,6 +1338,40 @@
       renderProducts();
     }
 
+    // ===== الكمية المتوفرة (المخزون) =====
+    // stock فارغ = كمية غير محدودة (لا يتم تتبعها)، رقم = الكمية المتوفرة
+    const LOW_STOCK_LIMIT = 5;
+
+    function getStock(p) {
+      if (!p || p.stock === null || p.stock === undefined || p.stock === "") return null;
+      const n = Number(p.stock);
+      return isNaN(n) ? null : Math.max(0, Math.floor(n));
+    }
+
+    function isOutOfStock(p) {
+      const st = getStock(p);
+      return st !== null && st <= 0;
+    }
+
+    function cartQtyForProduct(id) {
+      return cart.filter(c => c.id === id).reduce((sum, c) => sum + c.qty, 0);
+    }
+
+    function stockBadgeHTML(p) {
+      const st = getStock(p);
+      if (st === null) return "";
+      if (st <= 0) return '<span class="text-[11px] font-black text-rose-600">نفدت الكمية</span>';
+      if (st <= LOW_STOCK_LIMIT) return `<span class="text-[11px] font-black text-amber-600">باقي ${st} فقط</span>`;
+      return "";
+    }
+
+    function adminStockLabelHTML(p) {
+      const st = getStock(p);
+      if (st === null) return '<span>📦 الكمية: غير محدودة</span>';
+      if (st <= 0) return '<span class="text-rose-600 font-black">📦 نفدت الكمية</span>';
+      return `<span class="${st <= LOW_STOCK_LIMIT ? 'text-amber-600 font-black' : ''}">📦 الكمية: ${st}</span>`;
+    }
+
     function renderProducts() {
       const query = (document.getElementById("searchInput").value || "").trim().toLowerCase();
       const sortBy = document.getElementById("sortSelect").value;
@@ -1317,13 +1392,16 @@
         list = list.filter(p =>
           (p.name || "").toLowerCase().includes(query) ||
           (p.desc || "").toLowerCase().includes(query) ||
-          (p.category || "").toLowerCase().includes(query)
+          (p.category || "").toLowerCase().includes(query) ||
+          String(p.barcode || "").toLowerCase().includes(query)
         );
       }
 
       if (sortBy === "price-asc") list.sort((a, b) => Number(a.price) - Number(b.price));
       if (sortBy === "price-desc") list.sort((a, b) => Number(b.price) - Number(a.price));
       if (sortBy === "featured") list.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+      // المنتجات النافدة تظهر في آخر القائمة
+      list.sort((a, b) => (isOutOfStock(a) ? 1 : 0) - (isOutOfStock(b) ? 1 : 0));
 
       document.getElementById("productsCountLabel").textContent = `${list.length} منتج`;
       const grid = document.getElementById("productsGrid");
@@ -1339,10 +1417,12 @@
       grid.innerHTML = list.map(p => {
         const isFav = favorites.includes(p.id);
         const imgUrl = p.image || "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80";
+        const soldOut = isOutOfStock(p);
         return `
-          <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden flex flex-col card-hover">
+          <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden flex flex-col card-hover ${soldOut ? 'opacity-70' : ''}">
             <div class="relative cursor-pointer" onclick="openProductModal('${p.id}')">
-              <img src="${imgUrl}" alt="${p.name}" loading="lazy" class="w-full h-40 sm:h-48 object-cover bg-slate-100" />
+              <img src="${imgUrl}" alt="${p.name}" loading="lazy" class="w-full h-40 sm:h-48 object-cover bg-slate-100 ${soldOut ? 'grayscale' : ''}" />
+              ${soldOut ? '<span class="absolute bottom-2.5 right-2.5 bg-rose-600 text-white text-[11px] font-black px-2.5 py-0.5 rounded-full shadow">نفدت الكمية</span>' : ''}
               ${p.featured ? '<span class="absolute top-2.5 right-2.5 bg-amber-400 text-slate-900 text-[10px] font-black px-2.5 py-0.5 rounded-full shadow">مميز</span>' : ''}
               <button onclick="event.stopPropagation(); toggleFavorite('${p.id}')" class="absolute top-2.5 left-2.5 w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center text-sm">
                 ${isFav ? '❤️' : '🤍'}
@@ -1353,12 +1433,15 @@
                 <span class="text-[10px] font-bold text-slate-400">${p.category || 'عام'}</span>
                 <h4 class="font-extrabold text-sm sm:text-base text-slate-900 line-clamp-1 mt-0.5">${p.name}</h4>
                 <p class="text-xs text-slate-500 line-clamp-2 mt-1">${p.desc || ''}</p>
+                ${soldOut ? '' : stockBadgeHTML(p)}
               </div>
               <div class="pt-1 flex items-center justify-between gap-2">
                 ${renderDualPriceHTML(p.price, p.oldPrice)}
-                <button onclick="quickAddToCart('${p.id}')" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition shrink-0">
+                ${soldOut
+                  ? '<button disabled class="px-3 py-2 rounded-xl bg-slate-200 text-slate-500 text-xs font-extrabold shrink-0 cursor-not-allowed">نفدت</button>'
+                  : `<button onclick="quickAddToCart('${p.id}')" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition shrink-0">
                   + للسلة
-                </button>
+                </button>`}
               </div>
             </div>
           </div>
@@ -1422,10 +1505,24 @@
         optsContainer.classList.add("hidden");
       }
 
-      document.getElementById("modalAddToCartBtn").onclick = () => {
-        addToCart(p.id, selectedModalOption);
-        closeProductModal();
-      };
+      const modalStockEl = document.getElementById("modalProductStock");
+      const modalBtn = document.getElementById("modalAddToCartBtn");
+      const modalBadge = stockBadgeHTML(p);
+      modalStockEl.innerHTML = modalBadge;
+      modalStockEl.classList.toggle("hidden", !modalBadge);
+      if (isOutOfStock(p)) {
+        modalBtn.disabled = true;
+        modalBtn.textContent = "نفدت الكمية";
+        modalBtn.className = "flex-1 py-3 rounded-xl bg-slate-200 text-slate-500 font-extrabold text-sm cursor-not-allowed";
+        modalBtn.onclick = null;
+      } else {
+        modalBtn.disabled = false;
+        modalBtn.textContent = "🛒 أضف إلى السلة";
+        modalBtn.className = "flex-1 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm transition";
+        modalBtn.onclick = () => {
+          if (addToCart(p.id, selectedModalOption)) closeProductModal();
+        };
+      }
 
       document.getElementById("modalShareBtn").onclick = () => {
         const priceInfo = isSecondaryActive()
@@ -1484,6 +1581,18 @@
     }
 
     function addToCart(id, option = "") {
+      const prod = (storeState.products || []).find(item => item.id === id);
+      const st = getStock(prod);
+      if (st !== null) {
+        if (st <= 0) {
+          showToast("⚠️ عذراً، نفدت كمية هذا المنتج");
+          return false;
+        }
+        if (cartQtyForProduct(id) + 1 > st) {
+          showToast(`⚠️ الكمية المتوفرة من هذا المنتج ${st} فقط`);
+          return false;
+        }
+      }
       const existing = cart.find(c => c.id === id && c.option === option);
       if (existing) {
         existing.qty += 1;
@@ -1493,6 +1602,7 @@
       localStorage.setItem(CART_KEY, JSON.stringify(cart));
       updateBadges();
       showToast("✅ تمت الإضافة إلى السلة");
+      return true;
     }
 
     function openCartModal() {
@@ -1543,6 +1653,7 @@
             <div class="flex items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
               <div class="flex-1">
                 <div class="font-extrabold text-xs text-slate-900">${p.name} ${item.option ? `<span class="text-amber-600">(${item.option})</span>` : ''}</div>
+                ${cartStockWarningHTML(p)}
                 <div class="text-xs font-bold text-emerald-600">
                   ${formatPrimaryAmount(p.price)}
                   ${isSecondaryActive() ? `<span class="text-[11px] text-amber-700 font-bold mr-1">(${formatSecondaryAmount(p.price)})</span>` : ''}
@@ -1604,7 +1715,33 @@
       }
     }
 
+    function cartStockWarningHTML(p) {
+      const st = getStock(p);
+      if (st === null) return "";
+      const inCart = cartQtyForProduct(p.id);
+      if (st <= 0) return '<div class="text-[11px] font-black text-rose-600">نفدت الكمية — احذفه من السلة</div>';
+      if (inCart > st) return `<div class="text-[11px] font-black text-rose-600">المتوفر ${st} فقط — قلّل الكمية</div>`;
+      return "";
+    }
+
+    function getCartStockProblem() {
+      for (const item of cart) {
+        const p = (storeState.products || []).find(prod => prod.id === item.id);
+        const st = getStock(p);
+        if (p && st !== null && cartQtyForProduct(p.id) > st) return p;
+      }
+      return null;
+    }
+
     function changeCartQty(idx, delta) {
+      if (delta > 0) {
+        const prod = (storeState.products || []).find(item => item.id === cart[idx].id);
+        const st = getStock(prod);
+        if (st !== null && cartQtyForProduct(cart[idx].id) + delta > st) {
+          showToast(st <= 0 ? "⚠️ عذراً، نفدت كمية هذا المنتج" : `⚠️ الكمية المتوفرة من هذا المنتج ${st} فقط`);
+          return;
+        }
+      }
       cart[idx].qty += delta;
       if (cart[idx].qty <= 0) cart.splice(idx, 1);
       localStorage.setItem(CART_KEY, JSON.stringify(cart));
@@ -1632,6 +1769,12 @@
     function submitOrderWhatsApp() {
       if (cart.length === 0) {
         showToast("⚠️ السلة فارغة!");
+        return;
+      }
+      const stockProblem = getCartStockProblem();
+      if (stockProblem) {
+        showToast(`⚠️ الكمية المطلوبة من "${stockProblem.name}" غير متوفرة، عدّل السلة أولاً`);
+        renderCart();
         return;
       }
       if (isOtpRequired() && !isCustomerVerified()) {
@@ -1974,6 +2117,8 @@
       document.getElementById("setExchangeRate").value = s.exchangeRate ?? 100;
       document.getElementById("setAppDownloadUrl").value = s.appDownloadUrl || "";
       document.getElementById("setFirebaseUrl").value = s.firebaseUrl || "";
+      document.getElementById("setFirebaseApiKey").value = s.firebaseApiKey || "";
+      updateAdminAuthStatus();
       document.getElementById("setRequireCustomerOtp").checked = s.requireCustomerOtp !== false;
       updateDetectedPlatformPreview();
     }
@@ -2009,6 +2154,7 @@
         exchangeRate: Number(document.getElementById("setExchangeRate").value || 100),
         appDownloadUrl: document.getElementById("setAppDownloadUrl").value.trim(),
         firebaseUrl: document.getElementById("setFirebaseUrl").value.trim().replace(/\/+$/, ""),
+        firebaseApiKey: document.getElementById("setFirebaseApiKey").value.trim(),
         requireCustomerOtp: document.getElementById("setRequireCustomerOtp").checked
       };
       saveLocalState();
@@ -2020,9 +2166,17 @@
     function renderAdminProductsList() {
       const container = document.getElementById("adminProductsList");
       if (!container) return;
-      const list = storeState.products || [];
-      if (list.length === 0) {
+      const allList = storeState.products || [];
+      if (allList.length === 0) {
         container.innerHTML = `<p class="text-center text-xs text-slate-400 py-4 font-bold">لا توجد منتجات مضافة بعد.</p>`;
+        return;
+      }
+      const aq = (document.getElementById("adminProductSearch")?.value || "").trim().toLowerCase();
+      const list = aq
+        ? allList.filter(p => (p.name || "").toLowerCase().includes(aq) || String(p.barcode || "").toLowerCase().includes(aq))
+        : allList;
+      if (list.length === 0) {
+        container.innerHTML = `<p class="text-center text-xs text-slate-400 py-4 font-bold">لا توجد نتائج مطابقة للبحث.</p>`;
         return;
       }
       container.innerHTML = list.map(p => `
@@ -2035,6 +2189,10 @@
                 ${p.category || 'عام'} •
                 <span class="text-emerald-600 font-bold">${formatPrimaryAmount(p.price)}</span>
                 ${isSecondaryActive() ? `<span class="text-amber-700 font-bold"> (${formatSecondaryAmount(p.price)})</span>` : ''}
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap gap-x-2">
+                ${p.barcode ? `<span dir="ltr">🏷️ ${p.barcode}</span>` : ''}
+                ${adminStockLabelHTML(p)}
               </div>
             </div>
           </div>
@@ -2049,6 +2207,15 @@
     function saveAdminProduct(event) {
       event.preventDefault();
       const editId = document.getElementById("editProductId").value;
+      const barcodeVal = document.getElementById("prodBarcode").value.trim();
+      const stockRaw = document.getElementById("prodStock").value.trim();
+      if (barcodeVal) {
+        const dup = (storeState.products || []).find(p => p.id !== editId && String(p.barcode || "").trim() === barcodeVal);
+        if (dup) {
+          showToast(`⚠️ الباركود مستخدم مسبقاً للمنتج: ${dup.name}`);
+          return;
+        }
+      }
       const prodObj = {
         id: editId || ("p_" + Date.now()),
         name: document.getElementById("prodName").value.trim(),
@@ -2058,7 +2225,9 @@
         options: document.getElementById("prodOptions").value.trim(),
         featured: document.getElementById("prodFeatured").checked,
         image: document.getElementById("prodImage").value.trim(),
-        desc: document.getElementById("prodDesc").value.trim()
+        desc: document.getElementById("prodDesc").value.trim(),
+        barcode: barcodeVal,
+        stock: stockRaw === "" ? null : Math.max(0, Math.floor(Number(stockRaw)))
       };
 
       storeState.products = storeState.products || [];
@@ -2089,6 +2258,8 @@
       document.getElementById("prodFeatured").checked = Boolean(p.featured);
       document.getElementById("prodImage").value = p.image || "";
       document.getElementById("prodDesc").value = p.desc || "";
+      document.getElementById("prodBarcode").value = p.barcode || "";
+      document.getElementById("prodStock").value = (p.stock === null || p.stock === undefined) ? "" : p.stock;
       document.getElementById("adminProductForm").scrollIntoView({ behavior: "smooth" });
     }
 
@@ -2185,6 +2356,128 @@
       }
     }
 
+    // ===== تسجيل دخول المدير عبر Firebase Authentication (بريد + كلمة سر) =====
+    const ADMIN_FB_AUTH_KEY = "aj_store_admin_fb_auth_v1";
+    let adminLoginResolver = null;
+
+    function getFirebaseApiKey() {
+      return (storeState?.settings?.firebaseApiKey || document.getElementById("setFirebaseApiKey")?.value || "").trim();
+    }
+
+    function loadAdminAuth() {
+      try { return JSON.parse(localStorage.getItem(ADMIN_FB_AUTH_KEY) || "null"); } catch (e) { return null; }
+    }
+
+    function saveAdminAuth(a) {
+      localStorage.setItem(ADMIN_FB_AUTH_KEY, JSON.stringify(a));
+      updateAdminAuthStatus();
+    }
+
+    function clearAdminAuth() {
+      localStorage.removeItem(ADMIN_FB_AUTH_KEY);
+      updateAdminAuthStatus();
+    }
+
+    function adminSignOut() {
+      clearAdminAuth();
+      showToast("👋 تم تسجيل خروج المدير من هذا الجهاز");
+    }
+
+    function updateAdminAuthStatus() {
+      const el = document.getElementById("adminAuthStatus");
+      if (!el) return;
+      const a = loadAdminAuth();
+      el.textContent = a && a.email ? `✅ مسجل الدخول كمدير: ${a.email}` : "🔓 المدير غير مسجل الدخول على هذا الجهاز";
+    }
+
+    function firebaseAuthErrorText(code) {
+      const c = String(code || "");
+      if (c.includes("INVALID_LOGIN_CREDENTIALS") || c.includes("INVALID_PASSWORD") || c.includes("EMAIL_NOT_FOUND")) return "البريد أو كلمة السر غير صحيحة";
+      if (c.includes("TOO_MANY_ATTEMPTS")) return "محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة";
+      if (c.includes("USER_DISABLED")) return "هذا الحساب معطّل";
+      if (c.includes("API_KEY") || c.includes("INVALID_API_KEY")) return "مفتاح Firebase غير صحيح، راجع الإعدادات";
+      if (c.includes("OPERATION_NOT_ALLOWED")) return "فعّل تسجيل الدخول بالبريد وكلمة السر في Firebase";
+      return "تعذر تسجيل الدخول: " + c;
+    }
+
+    async function refreshAdminToken(a) {
+      const res = await fetch(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(getFirebaseApiKey())}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(a.refreshToken)}`
+      });
+      if (!res.ok) return null;
+      const d = await res.json();
+      const updated = {
+        ...a,
+        idToken: d.id_token,
+        refreshToken: d.refresh_token,
+        expiresAt: Date.now() + (Number(d.expires_in || 3600) - 120) * 1000
+      };
+      saveAdminAuth(updated);
+      return updated.idToken;
+    }
+
+    // يرجع رمز دخول صالحاً، أو يفتح نافذة الدخول وينتظر المدير
+    async function getAdminIdToken() {
+      const a = loadAdminAuth();
+      if (a && a.idToken && a.expiresAt > Date.now()) return a.idToken;
+      if (a && a.refreshToken) {
+        try {
+          const t = await refreshAdminToken(a);
+          if (t) return t;
+        } catch (e) {}
+        clearAdminAuth();
+      }
+      return new Promise(resolve => {
+        adminLoginResolver = resolve;
+        document.getElementById("adminLoginError").classList.add("hidden");
+        document.getElementById("adminLoginPassword").value = "";
+        document.getElementById("adminLoginModal").classList.remove("hidden");
+        document.getElementById("adminLoginEmail").focus();
+      });
+    }
+
+    async function submitAdminLogin(event) {
+      event.preventDefault();
+      const email = document.getElementById("adminLoginEmail").value.trim();
+      const password = document.getElementById("adminLoginPassword").value;
+      const errEl = document.getElementById("adminLoginError");
+      const btn = document.getElementById("adminLoginSubmitBtn");
+      btn.disabled = true;
+      errEl.classList.add("hidden");
+      try {
+        const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(getFirebaseApiKey())}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password, returnSecureToken: true })
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d?.error?.message || "HTTP " + res.status);
+        saveAdminAuth({
+          email: d.email,
+          uid: d.localId,
+          idToken: d.idToken,
+          refreshToken: d.refreshToken,
+          expiresAt: Date.now() + (Number(d.expiresIn || 3600) - 120) * 1000
+        });
+        document.getElementById("adminLoginPassword").value = "";
+        document.getElementById("adminLoginModal").classList.add("hidden");
+        if (adminLoginResolver) { adminLoginResolver(d.idToken); adminLoginResolver = null; }
+      } catch (err) {
+        errEl.textContent = firebaseAuthErrorText(err.message);
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function cancelAdminLogin() {
+      document.getElementById("adminLoginPassword").value = "";
+      document.getElementById("adminLoginModal").classList.add("hidden");
+      if (adminLoginResolver) { adminLoginResolver(null); adminLoginResolver = null; }
+    }
+
     async function publishToFirebase() {
       const fbUrl = (storeState?.settings?.firebaseUrl || document.getElementById("setFirebaseUrl")?.value || "").trim().replace(/\/+$/, "");
       if (!fbUrl) {
@@ -2196,16 +2489,33 @@
       btn.disabled = true;
       btn.textContent = "⏳ جارٍ النشر...";
       try {
+        let authQuery = "";
+        if (getFirebaseApiKey()) {
+          const token = await getAdminIdToken();
+          if (!token) {
+            showToast("🔐 تم إلغاء النشر — يلزم تسجيل دخول المدير");
+            return;
+          }
+          authQuery = `?auth=${encodeURIComponent(token)}`;
+        }
         storeState.buildVersion = String(Date.now());
-        const res = await fetch(`${fbUrl}/storeData.json`, {
+        const res = await fetch(`${fbUrl}/storeData.json${authQuery}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(storeState)
         });
+        if (res.status === 401 || res.status === 403) {
+          if (authQuery) clearAdminAuth();
+          throw new Error("AUTH");
+        }
         if (!res.ok) throw new Error("HTTP " + res.status);
         showToast("☁️ تم نشر التعديلات فوراً لجميع الزبائن!");
       } catch (err) {
-        showToast("❌ تعذر النشر على Firebase، تحقق من الإنترنت والصلاحيات");
+        if (err && err.message === "AUTH") {
+          showToast("⛔ رفض Firebase النشر: هذا الحساب لا يملك صلاحية الكتابة");
+        } else {
+          showToast("❌ تعذر النشر على Firebase، تحقق من الإنترنت والصلاحيات");
+        }
       } finally {
         btn.disabled = false;
         btn.textContent = "☁️ نشر التعديلات فوراً للزبائن";
