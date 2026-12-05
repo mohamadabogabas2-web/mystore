@@ -83,10 +83,10 @@
           <span id="cartCountBadge" class="bg-amber-400 text-slate-900 font-black text-xs px-2 py-0.5 rounded-full">0</span>
         </button>
 
-        <!-- زر حساب الزبون / تسجيل الدخول -->
-        <button onclick="openCustomerAuthModal()" id="headerAuthBtn" class="px-2.5 sm:px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold flex items-center gap-1 transition">
-          <span>👤</span>
-          <span id="headerAuthLabel" class="hidden sm:inline">دخول</span>
+        <!-- زر حساب الزبون / تسجيل الدخول (واضح على الجوال والحاسوب) -->
+        <button onclick="openCustomerAuthModal()" id="headerAuthBtn" class="px-3 sm:px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm transition active:scale-95 shrink-0">
+          <span id="headerAuthIcon">👤</span>
+          <span id="headerAuthLabel">تسجيل الدخول</span>
         </button>
       </div>
     </div>
@@ -110,6 +110,34 @@
       </div>
     </div>
   </header>
+
+  <!-- شريط تسجيل الدخول السريع للزبون (يظهر بوضوح قبل تسجيل الدخول ويتحول لبطاقة ترحيب بعد التأكيد) -->
+  <section class="max-w-7xl mx-auto w-full px-3 sm:px-6 pt-3">
+    <div id="guestAuthPromptBar" onclick="openCustomerAuthModal()" class="cursor-pointer bg-amber-50 hover:bg-amber-100/80 border border-amber-300 rounded-2xl p-3 sm:px-5 flex items-center justify-between gap-3 shadow-sm transition">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center text-lg font-black shrink-0 shadow-sm">
+          📱
+        </div>
+        <div>
+          <div class="text-xs sm:text-sm font-black text-slate-900">سجّل دخولك برقم هاتفك في ثوانٍ</div>
+          <div class="text-[11px] sm:text-xs text-slate-600 font-semibold">أكّد رقمك برمز OTP لتتمكن من إرسال طلباتك وحفظ بيانات التوصيل تلقائياً.</div>
+        </div>
+      </div>
+      <span class="px-3.5 py-2 rounded-xl bg-slate-900 text-amber-400 text-xs font-black whitespace-nowrap shadow-sm">
+        دخول الآن ←
+      </span>
+    </div>
+
+    <div id="verifiedUserWelcomeBar" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-emerald-900">
+        <span>✅</span>
+        <span>أهلاً بك، <span id="welcomeBarUserName" class="font-black"></span> (<span id="welcomeBarUserPhone" dir="ltr"></span>)</span>
+      </div>
+      <button type="button" onclick="openCustomerAuthModal()" class="text-xs font-black text-emerald-700 hover:underline px-2 py-1 rounded-lg bg-white border border-emerald-200">
+        حسابي
+      </button>
+    </div>
+  </section>
 
   <!-- البانر الترحيبي + شريط التحميل المباشر -->
   <section class="max-w-7xl mx-auto w-full px-3 sm:px-6 pt-4">
@@ -832,16 +860,29 @@
 
     function updateCustomerAuthUI() {
       const label = document.getElementById("headerAuthLabel");
+      const icon = document.getElementById("headerAuthIcon");
       const btn = document.getElementById("headerAuthBtn");
+      const guestBar = document.getElementById("guestAuthPromptBar");
+      const welcomeBar = document.getElementById("verifiedUserWelcomeBar");
       if (!label || !btn) return;
 
       if (isCustomerVerified()) {
         const firstName = (customerAuth.name || "حسابي").split(" ")[0];
-        label.textContent = `✅ ${firstName}`;
-        btn.className = "px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-extrabold flex items-center gap-1 transition";
+        if (icon) icon.textContent = "✅";
+        label.textContent = firstName;
+        btn.className = "px-3 sm:px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs sm:text-sm font-black flex items-center gap-1.5 transition active:scale-95 shrink-0";
+        if (guestBar) guestBar.classList.add("hidden");
+        if (welcomeBar) {
+          welcomeBar.classList.remove("hidden");
+          document.getElementById("welcomeBarUserName").textContent = customerAuth.name;
+          document.getElementById("welcomeBarUserPhone").textContent = customerAuth.phone;
+        }
       } else {
-        label.textContent = "دخول";
-        btn.className = "px-2.5 sm:px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold flex items-center gap-1 transition";
+        if (icon) icon.textContent = "👤";
+        label.textContent = "تسجيل الدخول";
+        btn.className = "px-3 sm:px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm transition active:scale-95 shrink-0";
+        if (guestBar) guestBar.classList.remove("hidden");
+        if (welcomeBar) welcomeBar.classList.add("hidden");
       }
     }
 
@@ -1972,3 +2013,236 @@
       };
       saveLocalState();
       applyStoreUI();
+      showToast("✅ تم حفظ الإعدادات بنجاح!");
+    }
+
+    // إدارة المنتجات في لوحة التحكم
+    function renderAdminProductsList() {
+      const container = document.getElementById("adminProductsList");
+      if (!container) return;
+      const list = storeState.products || [];
+      if (list.length === 0) {
+        container.innerHTML = `<p class="text-center text-xs text-slate-400 py-4 font-bold">لا توجد منتجات مضافة بعد.</p>`;
+        return;
+      }
+      container.innerHTML = list.map(p => `
+        <div class="flex items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
+          <div class="flex items-center gap-3">
+            <img src="${p.image || 'https://placehold.co/100x100/e2e8f0/475569?text=AJ'}" class="w-12 h-12 rounded-lg object-cover bg-slate-100" />
+            <div>
+              <div class="font-extrabold text-xs sm:text-sm">${p.name}</div>
+              <div class="text-xs text-slate-500">
+                ${p.category || 'عام'} •
+                <span class="text-emerald-600 font-bold">${formatPrimaryAmount(p.price)}</span>
+                ${isSecondaryActive() ? `<span class="text-amber-700 font-bold"> (${formatSecondaryAmount(p.price)})</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-1.5">
+            <button type="button" onclick="editAdminProduct('${p.id}')" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-bold">تعديل</button>
+            <button type="button" onclick="deleteAdminProduct('${p.id}')" class="px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">حذف</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function saveAdminProduct(event) {
+      event.preventDefault();
+      const editId = document.getElementById("editProductId").value;
+      const prodObj = {
+        id: editId || ("p_" + Date.now()),
+        name: document.getElementById("prodName").value.trim(),
+        price: Number(document.getElementById("prodPrice").value || 0),
+        oldPrice: document.getElementById("prodOldPrice").value ? Number(document.getElementById("prodOldPrice").value) : null,
+        category: document.getElementById("prodCategory").value.trim() || "عام",
+        options: document.getElementById("prodOptions").value.trim(),
+        featured: document.getElementById("prodFeatured").checked,
+        image: document.getElementById("prodImage").value.trim(),
+        desc: document.getElementById("prodDesc").value.trim()
+      };
+
+      storeState.products = storeState.products || [];
+      if (editId) {
+        const idx = storeState.products.findIndex(p => p.id === editId);
+        if (idx > -1) storeState.products[idx] = prodObj;
+      } else {
+        storeState.products.unshift(prodObj);
+      }
+
+      saveLocalState();
+      applyStoreUI();
+      renderAdminProductsList();
+      resetAdminProductForm();
+      showToast("✅ تم حفظ المنتج بنجاح!");
+    }
+
+    function editAdminProduct(id) {
+      const p = (storeState.products || []).find(item => item.id === id);
+      if (!p) return;
+      document.getElementById("adminFormTitle").textContent = "✏️ تعديل المنتج";
+      document.getElementById("editProductId").value = p.id;
+      document.getElementById("prodName").value = p.name || "";
+      document.getElementById("prodPrice").value = p.price ?? "";
+      document.getElementById("prodOldPrice").value = p.oldPrice ?? "";
+      document.getElementById("prodCategory").value = p.category || "";
+      document.getElementById("prodOptions").value = p.options || "";
+      document.getElementById("prodFeatured").checked = Boolean(p.featured);
+      document.getElementById("prodImage").value = p.image || "";
+      document.getElementById("prodDesc").value = p.desc || "";
+      document.getElementById("adminProductForm").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function deleteAdminProduct(id) {
+      storeState.products = (storeState.products || []).filter(p => p.id !== id);
+      saveLocalState();
+      applyStoreUI();
+      renderAdminProductsList();
+      showToast("🗑️ تم حذف المنتج");
+    }
+
+    function resetAdminProductForm() {
+      document.getElementById("adminFormTitle").textContent = "➕ إضافة منتج جديد";
+      document.getElementById("editProductId").value = "";
+      document.getElementById("adminProductForm").reset();
+    }
+
+    function handleProductImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement("canvas");
+          const maxW = 700;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          document.getElementById("prodImage").value = canvas.toDataURL("image/jpeg", 0.8);
+          showToast("🖼️ تم ضغط وتجهيز الصورة!");
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // إدارة كوبونات الخصم
+    function renderAdminCouponsList() {
+      const container = document.getElementById("adminCouponsList");
+      if (!container) return;
+      const list = storeState.coupons || [];
+      if (list.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 font-bold">لا توجد كوبونات خصم حالياً.</p>`;
+        return;
+      }
+      container.innerHTML = list.map((c, idx) => `
+        <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
+          <span>🎟️ الكود: <strong class="text-slate-900">${c.code}</strong> — خصم <strong class="text-emerald-600">${c.percent}%</strong></span>
+          <button type="button" onclick="deleteAdminCoupon(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700">حذف</button>
+        </div>
+      `).join("");
+    }
+
+    function addAdminCoupon() {
+      const code = (document.getElementById("newCouponCode").value || "").trim().toUpperCase();
+      const percent = Number(document.getElementById("newCouponPercent").value || 0);
+      if (!code || percent <= 0 || percent > 100) {
+        showToast("⚠️ أدخل كود خصم صحيح ونسبة بين 1 و 100");
+        return;
+      }
+      storeState.coupons = storeState.coupons || [];
+      storeState.coupons.push({ code, percent });
+      saveLocalState();
+      renderAdminCouponsList();
+      document.getElementById("newCouponCode").value = "";
+      document.getElementById("newCouponPercent").value = "";
+      showToast("✅ تم إضافة الكوبون");
+    }
+
+    function deleteAdminCoupon(idx) {
+      storeState.coupons.splice(idx, 1);
+      saveLocalState();
+      renderAdminCouponsList();
+    }
+
+    // النشر والمزامنة السحابية Firebase وتصدير HTML
+    async function testFirebaseConnection() {
+      const fbUrl = (document.getElementById("setFirebaseUrl").value || "").trim().replace(/\/+$/, "");
+      const statusMsg = document.getElementById("firebaseStatusMsg");
+      if (!fbUrl) {
+        statusMsg.textContent = "⚠️ يرجى لصق رابط Firebase أولاً.";
+        return;
+      }
+      statusMsg.textContent = "⏳ جارٍ فحص الاتصال...";
+      try {
+        const res = await fetch(`${fbUrl}/storeData.json?t=${Date.now()}`);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        statusMsg.textContent = "✅ الاتصال ناجح! قاعدة البيانات جاهزة.";
+      } catch (err) {
+        statusMsg.textContent = "❌ فشل الاتصال، تأكد من الرابط وصلاحيات القراءة/الكتابة.";
+      }
+    }
+
+    async function publishToFirebase() {
+      const fbUrl = (storeState?.settings?.firebaseUrl || document.getElementById("setFirebaseUrl")?.value || "").trim().replace(/\/+$/, "");
+      if (!fbUrl) {
+        switchAdminTab("settings");
+        showToast("⚠️ أضف رابط Firebase في تبويب الإعدادات أولاً");
+        return;
+      }
+      const btn = document.getElementById("publishFirebaseBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ جارٍ النشر...";
+      try {
+        storeState.buildVersion = String(Date.now());
+        const res = await fetch(`${fbUrl}/storeData.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(storeState)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        showToast("☁️ تم نشر التعديلات فوراً لجميع الزبائن!");
+      } catch (err) {
+        showToast("❌ تعذر النشر على Firebase، تحقق من الإنترنت والصلاحيات");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "☁️ نشر التعديلات فوراً للزبائن";
+      }
+    }
+
+    function downloadUpdatedHtml() {
+      try {
+        const clone = document.documentElement.cloneNode(true);
+        const overlay = clone.querySelector("#adminPanelOverlay");
+        if (overlay) overlay.classList.add("hidden");
+        const bootScript = clone.querySelector("#STORE_BOOTSTRAP_DATA");
+        if (bootScript) {
+          bootScript.textContent = "\n  " + JSON.stringify(storeState, null, 2) + "\n  ";
+        }
+        const htmlContent = "<!DOCTYPE html>\n" + clone.outerHTML;
+        const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "index.html";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast("💾 تم تنزيل ملف index.html المحدث!");
+      } catch (e) {
+        showToast("⚠️ تعذر تصدير الملف");
+      }
+    }
+
+    // تشغيل المتجر وفحص مسار الإدارة عند تحميل الصفحة وتغير الهاش
+    window.addEventListener("hashchange", checkAdminRoute);
+    window.addEventListener("DOMContentLoaded", () => {
+      loadInitialState();
+      applyStoreUI();
+      checkAdminRoute();
+      syncFromFirebase(true);
+    });
+  </script>
+</body>
+</html>
