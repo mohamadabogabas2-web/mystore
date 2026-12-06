@@ -498,7 +498,7 @@
       <!-- تبويبات الإدارة -->
       <div class="flex border-b border-slate-200 bg-slate-50 px-4 pt-2 gap-2 overflow-x-auto">
         <button onclick="switchAdminTab('products')" id="tabBtnProducts" class="px-4 py-2.5 text-xs font-bold text-slate-500">📦 المنتجات</button>
-        <button onclick="switchAdminTab('orders')" id="tabBtnOrders" class="px-4 py-2.5 text-xs font-bold text-slate-500 whitespace-nowrap">🧾 الطلبات</button>
+        <button onclick="switchAdminTab('orders')" id="tabBtnOrders" class="px-4 py-2.5 text-xs font-bold text-slate-500 whitespace-nowrap">🧾 الطلبات <span id="ordersTabBadge" class="hidden mr-1 inline-flex items-center justify-center min-w-[18px] h-[18px] text-[10px] font-black text-white bg-rose-500 rounded-full px-1 align-middle">0</span></button>
         <button onclick="switchAdminTab('bayan')" id="tabBtnBayan" class="px-4 py-2.5 text-xs font-bold text-slate-500 whitespace-nowrap">📥 استيراد من البيان</button>
         <button onclick="switchAdminTab('settings')" id="tabBtnSettings" class="px-4 py-2.5 text-xs font-black border-b-2 border-slate-900 text-slate-900">⚙️ الإعدادات والعملات</button>
         <button onclick="switchAdminTab('coupons')" id="tabBtnCoupons" class="px-4 py-2.5 text-xs font-bold text-slate-500">🎟️ كوبونات الخصم</button>
@@ -593,6 +593,13 @@
           <button type="button" onclick="loadAdminOrders()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">🔄 تحديث</button>
         </div>
         <p id="adminOrdersMsg" class="text-xs font-bold text-slate-500"></p>
+        <div class="flex flex-wrap gap-1.5" id="orderFilterChips">
+          <button data-f="all" onclick="setOrderFilter('all')" class="px-3 py-1.5 rounded-lg text-[11px] font-black bg-slate-900 text-white">الكل</button>
+          <button data-f="new" onclick="setOrderFilter('new')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600">🆕 جديد</button>
+          <button data-f="confirmed" onclick="setOrderFilter('confirmed')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600">✅ مؤكد</button>
+          <button data-f="done" onclick="setOrderFilter('done')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600">📦 تم</button>
+        </div>
+        <input type="search" id="adminOrderSearch" oninput="renderAdminOrders()" placeholder="🔍 بحث باسم الزبون أو رقمه..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
         <div id="adminOrdersList" class="space-y-3"></div>
       </div>
 
@@ -827,7 +834,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.06.04";
+    const STORE_BUILD_VERSION = "2026.12.07.01";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -2096,9 +2103,11 @@
       renderAdminProductsList();
       renderAdminCouponsList();
       document.getElementById("adminPanelOverlay").classList.remove("hidden");
+      startOrderPolling();
     }
 
     function closeAdminPanel() {
+      stopOrderPolling();
       document.getElementById("adminPanelOverlay").classList.add("hidden");
       if (window.location.hash === "#admin") {
         history.replaceState(null, "", window.location.pathname + window.location.search);
@@ -2354,6 +2363,84 @@
     // إدارة المنتجات في لوحة التحكم
     // ============ إدارة الطلبات في لوحة التحكم ============
     let adminOrders = [];
+    let adminOrderFilter = "all";
+    let orderPollTimer = null;
+    let lastOrderSeen = Number(localStorage.getItem("aj_last_order_seen") || 0);
+
+    function updateOrdersBadge(n) {
+      const b = document.getElementById("ordersTabBadge");
+      if (!b) return;
+      if (n > 0) { b.textContent = n; b.classList.remove("hidden"); } else { b.classList.add("hidden"); }
+    }
+
+    function orderBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        o.type = "sine"; o.frequency.value = 880; g.gain.value = 0.08;
+        o.start();
+        o.frequency.setValueAtTime(1175, ctx.currentTime + 0.15);
+        setTimeout(() => { o.stop(); ctx.close(); }, 320);
+      } catch (e) {}
+    }
+
+    function setOrderFilter(f) {
+      adminOrderFilter = f;
+      document.querySelectorAll("#orderFilterChips button").forEach(btn => {
+        const active = btn.getAttribute("data-f") === f;
+        btn.className = "px-3 py-1.5 rounded-lg text-[11px] font-black " + (active ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 font-bold");
+      });
+      renderAdminOrders();
+    }
+
+    function startOrderPolling() {
+      stopOrderPolling();
+      pollOrders();
+      orderPollTimer = setInterval(pollOrders, 20000);
+    }
+    function stopOrderPolling() {
+      if (orderPollTimer) { clearInterval(orderPollTimer); orderPollTimer = null; }
+    }
+
+    async function pollOrders() {
+      const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
+      if (!fbUrl) return;
+      const token = await getAdminIdTokenSilent();
+      if (!token) return;
+      try {
+        const r = await fetch(`${fbUrl}/orders.json?auth=${encodeURIComponent(token)}`);
+        if (!r.ok) return;
+        const data = (await r.json()) || {};
+        const arr = Object.entries(data).map(([id, o]) => ({ id, ...o }));
+        const maxT = arr.reduce((m, o) => Math.max(m, o.createdAt || 0), 0);
+        const newOnes = arr.filter(o => (o.createdAt || 0) > lastOrderSeen).length;
+        const newStatus = arr.filter(o => (o.status || "new") === "new").length;
+        updateOrdersBadge(newStatus);
+        if (newOnes > 0 && lastOrderSeen > 0) { orderBeep(); showToast(`🔔 وصل ${newOnes} طلب جديد!`); }
+        if (maxT > lastOrderSeen) { lastOrderSeen = maxT; localStorage.setItem("aj_last_order_seen", String(maxT)); }
+        const ordersTabOpen = !document.getElementById("adminTabOrders").classList.contains("hidden");
+        if (ordersTabOpen) { adminOrders = arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); renderAdminOrders(); }
+      } catch (e) {}
+    }
+
+    function printInvoice(id) {
+      const o = adminOrders.find(x => x.id === id);
+      if (!o) return;
+      const rows = (o.items || []).map((it, i) =>
+        `<tr><td>${i + 1}</td><td style="text-align:right">${it.name}${it.option ? ` (${it.option})` : ""}</td><td>${it.qty}</td><td>${formatPrimaryAmount(it.price)}</td><td>${formatPrimaryAmount(it.price * it.qty)}</td></tr>`).join("");
+      const store = storeState.settings?.storeName || "المتجر";
+      const html = `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>فاتورة ${store}</title>
+      <style>body{font-family:Tahoma,Arial;padding:24px;color:#111}h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}th,td{border:1px solid #ccc;padding:7px;text-align:center}th{background:#f1f5f9}.tot{font-size:16px;font-weight:bold;margin-top:12px;text-align:left}.info{margin-top:10px;font-size:13px;line-height:1.9}</style></head>
+      <body><h1>🛍️ ${store}</h1><div class="info">
+      <b>التاريخ:</b> ${o.dateText || ""}<br><b>الزبون:</b> ${o.name || ""}<br><b>الهاتف:</b> ${o.phone || ""}<br><b>العنوان:</b> ${o.address || ""}${o.note ? `<br><b>ملاحظة:</b> ${o.note}` : ""}</div>
+      <table><thead><tr><th>#</th><th>المنتج</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="tot">الإجمالي النهائي: ${o.total || ""}</div>
+      </body></html>`;
+      const w = window.open("", "_blank");
+      if (w) { w.document.write(html); w.document.close(); w.focus(); setTimeout(() => { try { w.print(); } catch (e) {} }, 400); }
+    }
+
     const ORDER_STATUS = { "new": "🆕 جديد", "confirmed": "✅ مؤكد", "done": "📦 تم التسليم" };
 
     async function loadAdminOrders() {
@@ -2372,6 +2459,10 @@
         adminOrders = Object.entries(data).map(([id, o]) => ({ id, ...o })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         const newCount = adminOrders.filter(o => (o.status || "new") === "new").length;
         msg.textContent = adminOrders.length ? `إجمالي الطلبات: ${adminOrders.length} · الجديدة: ${newCount}` : "لا توجد طلبات بعد.";
+        const maxT = adminOrders.reduce((m, o) => Math.max(m, o.createdAt || 0), 0);
+        lastOrderSeen = Math.max(lastOrderSeen, maxT);
+        localStorage.setItem("aj_last_order_seen", String(lastOrderSeen));
+        updateOrdersBadge(newCount);
         renderAdminOrders();
       } catch (e) {
         msg.textContent = "❌ تعذّر تحميل الطلبات: " + e.message;
@@ -2380,8 +2471,13 @@
 
     function renderAdminOrders() {
       const list = document.getElementById("adminOrdersList");
+      const q = (document.getElementById("adminOrderSearch")?.value || "").trim().toLowerCase();
+      let view = adminOrders;
+      if (adminOrderFilter !== "all") view = view.filter(o => (o.status || "new") === adminOrderFilter);
+      if (q) view = view.filter(o => String(o.name || "").toLowerCase().includes(q) || String(o.phone || "").includes(q));
       if (!adminOrders.length) { list.innerHTML = ""; return; }
-      list.innerHTML = adminOrders.map(o => {
+      if (!view.length) { list.innerHTML = `<p class="text-center text-xs text-slate-400 py-4 font-bold">لا توجد طلبات مطابقة.</p>`; return; }
+      list.innerHTML = view.map(o => {
         const st = o.status || "new";
         const stColor = st === "new" ? "bg-amber-100 text-amber-800" : st === "confirmed" ? "bg-sky-100 text-sky-800" : "bg-emerald-100 text-emerald-800";
         const itemsHtml = (o.items || []).map(it => `<div class="flex justify-between gap-2"><span>${it.name}${it.option ? ` (${it.option})` : ''} × ${it.qty}</span><span class="text-slate-500">${formatPrimaryAmount(it.price * it.qty)}</span></div>`).join("");
@@ -2402,6 +2498,7 @@
               ${phoneDigits ? `<a href="https://wa.me/${phoneDigits}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold">📞 واتساب الزبون</a>` : ''}
               ${st !== "confirmed" ? `<button onclick="setOrderStatus('${o.id}','confirmed')" class="px-2.5 py-1.5 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-bold">تأكيد</button>` : ''}
               ${st !== "done" ? `<button onclick="setOrderStatus('${o.id}','done')" class="px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-bold">تم التسليم</button>` : ''}
+              <button onclick="printInvoice('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">🖨️ فاتورة</button>
               <button onclick="deleteAdminOrder('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-bold">حذف</button>
             </div>
           </div>`;
@@ -2759,7 +2856,7 @@
     }
 
     // يرجع رمز دخول صالحاً، أو يفتح نافذة الدخول وينتظر المدير
-    async function getAdminIdToken() {
+    async function getAdminIdTokenSilent() {
       const a = loadAdminAuth();
       if (a && a.idToken && a.expiresAt > Date.now()) return a.idToken;
       if (a && a.refreshToken) {
@@ -2769,6 +2866,12 @@
         } catch (e) {}
         clearAdminAuth();
       }
+      return null;
+    }
+
+    async function getAdminIdToken() {
+      const silent = await getAdminIdTokenSilent();
+      if (silent) return silent;
       return new Promise(resolve => {
         adminLoginResolver = resolve;
         document.getElementById("adminLoginError").classList.add("hidden");
