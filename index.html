@@ -213,6 +213,19 @@
   </button>
 
   <!-- نافذة تفاصيل المنتج -->
+  <!-- نافذة تأكيد استلام الطلب -->
+  <div id="orderSuccessModal" class="hidden fixed inset-0 z-[65] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-6 space-y-4 text-center">
+      <div class="text-5xl">✅</div>
+      <h3 class="font-black text-lg text-slate-900">تم استلام طلبك!</h3>
+      <p class="text-sm text-slate-600 leading-relaxed">وصلنا طلبك وسنتواصل معك قريباً لتأكيد التوصيل. شكراً لثقتك 🌟</p>
+      <button id="orderWaBtn" onclick="sendLastOrderWhatsApp()" class="hidden w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm">
+        📲 إرسال نسخة للبائع عبر واتساب
+      </button>
+      <button onclick="closeOrderSuccess()" class="w-full py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm">إغلاق</button>
+    </div>
+  </div>
+
   <!-- نافذة تسجيل دخول المدير (للنشر على Firebase) -->
   <div id="adminLoginModal" class="hidden fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
     <form onsubmit="submitAdminLogin(event)" class="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-5 space-y-3">
@@ -343,8 +356,8 @@
         </div>
       </div>
 
-      <button onclick="submitOrderWhatsApp()" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-lg transition flex items-center justify-center gap-2">
-        <span>✅ إرسال الطلب عبر واتساب</span>
+      <button onclick="submitOrder()" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-lg transition flex items-center justify-center gap-2">
+        <span>✅ إرسال الطلب</span>
       </button>
     </div>
   </div>
@@ -485,6 +498,7 @@
       <!-- تبويبات الإدارة -->
       <div class="flex border-b border-slate-200 bg-slate-50 px-4 pt-2 gap-2 overflow-x-auto">
         <button onclick="switchAdminTab('products')" id="tabBtnProducts" class="px-4 py-2.5 text-xs font-bold text-slate-500">📦 المنتجات</button>
+        <button onclick="switchAdminTab('orders')" id="tabBtnOrders" class="px-4 py-2.5 text-xs font-bold text-slate-500 whitespace-nowrap">🧾 الطلبات</button>
         <button onclick="switchAdminTab('bayan')" id="tabBtnBayan" class="px-4 py-2.5 text-xs font-bold text-slate-500 whitespace-nowrap">📥 استيراد من البيان</button>
         <button onclick="switchAdminTab('settings')" id="tabBtnSettings" class="px-4 py-2.5 text-xs font-black border-b-2 border-slate-900 text-slate-900">⚙️ الإعدادات والعملات</button>
         <button onclick="switchAdminTab('coupons')" id="tabBtnCoupons" class="px-4 py-2.5 text-xs font-bold text-slate-500">🎟️ كوبونات الخصم</button>
@@ -572,6 +586,16 @@
       </div>
 
       <!-- محتوى تبويب الاستيراد من برنامج البيان -->
+      <!-- محتوى تبويب الطلبات -->
+      <div id="adminTabOrders" class="hidden p-4 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-black text-sm text-slate-800">🧾 الطلبات الواردة</h3>
+          <button type="button" onclick="loadAdminOrders()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">🔄 تحديث</button>
+        </div>
+        <p id="adminOrdersMsg" class="text-xs font-bold text-slate-500"></p>
+        <div id="adminOrdersList" class="space-y-3"></div>
+      </div>
+
       <div id="adminTabBayan" class="hidden p-4 sm:p-6 space-y-4">
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -642,6 +666,13 @@
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">رقم واتساب استقبال الطلبات (مع الرمز الدولي بدون +):</label>
             <input type="text" id="setWhatsapp" placeholder="963900000000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <label class="block text-xs font-black text-slate-700 pt-3">طريقة استقبال الطلبات:</label>
+            <select id="setOrderMode" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="app">داخل التطبيق فقط (تصلك في تبويب الطلبات)</option>
+              <option value="both">داخل التطبيق + خيار واتساب للزبون</option>
+              <option value="whatsapp">واتساب فقط (الطريقة القديمة)</option>
+            </select>
+            <p class="text-[11px] text-slate-500">عند اختيار "داخل التطبيق" تصلك الطلبات في تبويب 🧾 الطلبات، ويمكنك تحويل أي طلب إلى واتساب الرقم المربوط.</p>
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">العملة الأساسية:</label>
@@ -796,7 +827,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.06.03";
+    const STORE_BUILD_VERSION = "2026.12.06.04";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -1806,6 +1837,121 @@
       renderCart();
     }
 
+    let lastOrderForWa = null;
+
+    function buildOrderObject() {
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const address = document.getElementById("custAddress").value.trim();
+      const note = document.getElementById("custNote").value.trim();
+      const items = cart.map(item => {
+        const p = (storeState.products || []).find(prod => prod.id === item.id) || {};
+        return { id: item.id, name: p.name || "", option: item.option || "", qty: item.qty, price: Number(p.price) || 0, barcode: p.barcode || "" };
+      });
+      const totalPrimary = document.getElementById("cartTotal").textContent;
+      const totalText = isSecondaryActive()
+        ? `${totalPrimary} (${document.getElementById("cartTotalSecondary").textContent})`
+        : totalPrimary;
+      return {
+        createdAt: Date.now(),
+        dateText: new Date().toLocaleString("ar-EG"),
+        name, phone, address, note,
+        items,
+        total: totalText,
+        status: "new",
+        store: storeState.settings?.storeName || "المتجر"
+      };
+    }
+
+    function orderWhatsAppText(o) {
+      const itemsText = (o.items || []).map((it, i) =>
+        `${i + 1}. ${it.name}${it.option ? ` (${it.option})` : ''} × ${it.qty} = ${formatPrimaryAmount(it.price * it.qty)}`).join("\n");
+      return `🛍️ *طلب من ${o.store || 'المتجر'}*\n\n` +
+        `👤 *الاسم:* ${o.name}\n📱 *الهاتف:* ${o.phone}\n📍 *العنوان:* ${o.address}\n` +
+        (o.note ? `📝 *ملاحظة:* ${o.note}\n` : '') +
+        `\n📦 *المنتجات:*\n${itemsText}\n\n💰 *الإجمالي:* ${o.total}`;
+    }
+
+    function openOrderWhatsApp(o) {
+      const storePhone = (storeState.settings?.whatsapp || "").replace(/[^0-9]/g, "");
+      window.open(`https://wa.me/${storePhone}?text=${encodeURIComponent(orderWhatsAppText(o))}`, "_blank");
+    }
+
+    function sendLastOrderWhatsApp() {
+      if (lastOrderForWa) openOrderWhatsApp(lastOrderForWa);
+    }
+
+    function closeOrderSuccess() {
+      document.getElementById("orderSuccessModal").classList.add("hidden");
+    }
+
+    function showOrderSuccess(showWa) {
+      document.getElementById("orderWaBtn").classList.toggle("hidden", !showWa);
+      document.getElementById("orderSuccessModal").classList.remove("hidden");
+    }
+
+    async function submitOrder() {
+      if (cart.length === 0) { showToast("⚠️ السلة فارغة!"); return; }
+      const stockProblem = getCartStockProblem();
+      if (stockProblem) {
+        showToast(`⚠️ الكمية المطلوبة من "${stockProblem.name}" غير متوفرة، عدّل السلة أولاً`);
+        renderCart(); return;
+      }
+      if (isOtpRequired() && !isCustomerVerified()) {
+        showToast("🔒 يرجى تسجيل الدخول برقم الهاتف وتأكيد رمز OTP أولاً");
+        openCustomerAuthModal(true); return;
+      }
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const address = document.getElementById("custAddress").value.trim();
+      if (!name || !phone || !address) { showToast("⚠️ يرجى تعبئة الاسم والهاتف والعنوان"); return; }
+
+      const order = buildOrderObject();
+      const mode = storeState.settings?.orderMode || "both";
+      const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
+      let saved = false;
+
+      if (mode !== "whatsapp" && fbUrl) {
+        try {
+          const res = await fetch(`${fbUrl}/orders.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(order)
+          });
+          saved = res.ok;
+        } catch (e) { saved = false; }
+      }
+
+      // سجل محلي للزبون
+      try {
+        const pastOrders = JSON.parse(localStorage.getItem(ORDERS_KEY) || "[]");
+        pastOrders.unshift({ date: order.dateText, items: [...cart], total: order.total });
+        localStorage.setItem(ORDERS_KEY, JSON.stringify(pastOrders.slice(0, 15)));
+      } catch (e) {}
+
+      lastOrderForWa = order;
+      cart = [];
+      localStorage.setItem(CART_KEY, "[]");
+      updateBadges();
+      closeCartModal();
+
+      if (mode === "whatsapp") {
+        openOrderWhatsApp(order);
+        showToast("✅ تم تجهيز طلبك، أكمل الإرسال عبر واتساب");
+      } else if (saved) {
+        showOrderSuccess(mode === "both");
+      } else if (fbUrl) {
+        // محاولة الحفظ فشلت
+        showToast("⚠️ تعذّر استلام الطلب، جرّب واتساب");
+        showOrderSuccess(true);
+      } else {
+        // لا يوجد Firebase مهيّأ، تحويل لواتساب
+        openOrderWhatsApp(order);
+        showToast("✅ تم تجهيز طلبك عبر واتساب");
+      }
+    }
+
+    // دالة قديمة للتوافق
     function submitOrderWhatsApp() {
       if (cart.length === 0) {
         showToast("⚠️ السلة فارغة!");
@@ -1960,13 +2106,14 @@
     }
 
     function switchAdminTab(tab) {
-      ["Products", "Bayan", "Settings", "Coupons"].forEach(t => {
+      ["Products", "Orders", "Bayan", "Settings", "Coupons"].forEach(t => {
         document.getElementById(`adminTab${t}`).classList.add("hidden");
         document.getElementById(`tabBtn${t}`).className = "px-4 py-2.5 text-xs font-bold text-slate-500";
       });
       const cap = tab.charAt(0).toUpperCase() + tab.slice(1);
       document.getElementById(`adminTab${cap}`).classList.remove("hidden");
       document.getElementById(`tabBtn${cap}`).className = "px-4 py-2.5 text-xs font-black border-b-2 border-slate-900 text-slate-900";
+      if (tab === "orders") loadAdminOrders();
     }
 
     // =========================================================
@@ -2148,6 +2295,7 @@
       const s = storeState.settings || {};
       document.getElementById("setStoreName").value = s.storeName || "";
       document.getElementById("setWhatsapp").value = s.whatsapp || "";
+      document.getElementById("setOrderMode").value = s.orderMode || "both";
       document.getElementById("setCurrency").value = s.currency || "$";
       document.getElementById("setShippingFee").value = s.shippingFee ?? 0;
       document.getElementById("setFreeShippingMin").value = s.freeShippingMin ?? 0;
@@ -2185,6 +2333,7 @@
         ...storeState.settings,
         storeName: document.getElementById("setStoreName").value.trim() || "AJ Store",
         whatsapp: document.getElementById("setWhatsapp").value.trim(),
+        orderMode: document.getElementById("setOrderMode").value,
         currency: document.getElementById("setCurrency").value.trim() || "$",
         shippingFee: Number(document.getElementById("setShippingFee").value || 0),
         freeShippingMin: Number(document.getElementById("setFreeShippingMin").value || 0),
@@ -2203,6 +2352,96 @@
     }
 
     // إدارة المنتجات في لوحة التحكم
+    // ============ إدارة الطلبات في لوحة التحكم ============
+    let adminOrders = [];
+    const ORDER_STATUS = { "new": "🆕 جديد", "confirmed": "✅ مؤكد", "done": "📦 تم التسليم" };
+
+    async function loadAdminOrders() {
+      const msg = document.getElementById("adminOrdersMsg");
+      const list = document.getElementById("adminOrdersList");
+      const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
+      if (!fbUrl) { msg.textContent = "⚠️ لم يتم ضبط رابط Firebase في الإعدادات."; list.innerHTML = ""; return; }
+      msg.textContent = "⏳ جارِ تحميل الطلبات...";
+      const token = await getAdminIdToken();
+      if (!token) { msg.textContent = "🔐 يلزم تسجيل دخول المدير لعرض الطلبات."; return; }
+      try {
+        const res = await fetch(`${fbUrl}/orders.json?auth=${encodeURIComponent(token)}`);
+        if (res.status === 401 || res.status === 403) { clearAdminAuth(); msg.textContent = "⛔ هذا الحساب لا يملك صلاحية عرض الطلبات."; return; }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = (await res.json()) || {};
+        adminOrders = Object.entries(data).map(([id, o]) => ({ id, ...o })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        const newCount = adminOrders.filter(o => (o.status || "new") === "new").length;
+        msg.textContent = adminOrders.length ? `إجمالي الطلبات: ${adminOrders.length} · الجديدة: ${newCount}` : "لا توجد طلبات بعد.";
+        renderAdminOrders();
+      } catch (e) {
+        msg.textContent = "❌ تعذّر تحميل الطلبات: " + e.message;
+      }
+    }
+
+    function renderAdminOrders() {
+      const list = document.getElementById("adminOrdersList");
+      if (!adminOrders.length) { list.innerHTML = ""; return; }
+      list.innerHTML = adminOrders.map(o => {
+        const st = o.status || "new";
+        const stColor = st === "new" ? "bg-amber-100 text-amber-800" : st === "confirmed" ? "bg-sky-100 text-sky-800" : "bg-emerald-100 text-emerald-800";
+        const itemsHtml = (o.items || []).map(it => `<div class="flex justify-between gap-2"><span>${it.name}${it.option ? ` (${it.option})` : ''} × ${it.qty}</span><span class="text-slate-500">${formatPrimaryAmount(it.price * it.qty)}</span></div>`).join("");
+        const phoneDigits = String(o.phone || "").replace(/[^0-9]/g, "");
+        return `
+          <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-black px-2 py-0.5 rounded-full ${stColor}">${ORDER_STATUS[st] || st}</span>
+              <span class="text-[11px] text-slate-400">${o.dateText || ''}</span>
+            </div>
+            <div class="text-xs font-bold text-slate-800">👤 ${o.name || ''} · 📱 ${o.phone || ''}</div>
+            <div class="text-[11px] text-slate-600">📍 ${o.address || ''}</div>
+            ${o.note ? `<div class="text-[11px] text-slate-600">📝 ${o.note}</div>` : ''}
+            <div class="text-[11px] bg-slate-50 rounded-lg p-2 space-y-0.5">${itemsHtml}</div>
+            <div class="text-xs font-black text-slate-900">الإجمالي: ${o.total || ''}</div>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <button onclick="forwardOrderWhatsApp('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">↪️ تحويل لواتساب</button>
+              ${phoneDigits ? `<a href="https://wa.me/${phoneDigits}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold">📞 واتساب الزبون</a>` : ''}
+              ${st !== "confirmed" ? `<button onclick="setOrderStatus('${o.id}','confirmed')" class="px-2.5 py-1.5 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-bold">تأكيد</button>` : ''}
+              ${st !== "done" ? `<button onclick="setOrderStatus('${o.id}','done')" class="px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-bold">تم التسليم</button>` : ''}
+              <button onclick="deleteAdminOrder('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-bold">حذف</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function forwardOrderWhatsApp(id) {
+      const o = adminOrders.find(x => x.id === id);
+      if (o) openOrderWhatsApp(o);
+    }
+
+    async function setOrderStatus(id, status) {
+      const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
+      const token = await getAdminIdToken();
+      if (!token) return;
+      try {
+        const res = await fetch(`${fbUrl}/orders/${id}.json?auth=${encodeURIComponent(token)}`, {
+          method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const o = adminOrders.find(x => x.id === id); if (o) o.status = status;
+        renderAdminOrders();
+        showToast("تم تحديث حالة الطلب");
+      } catch (e) { showToast("❌ تعذّر تحديث الحالة"); }
+    }
+
+    async function deleteAdminOrder(id) {
+      if (!confirm("حذف هذا الطلب نهائياً؟")) return;
+      const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
+      const token = await getAdminIdToken();
+      if (!token) return;
+      try {
+        const res = await fetch(`${fbUrl}/orders/${id}.json?auth=${encodeURIComponent(token)}`, { method: "DELETE" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        adminOrders = adminOrders.filter(x => x.id !== id);
+        renderAdminOrders();
+        showToast("تم حذف الطلب");
+      } catch (e) { showToast("❌ تعذّر الحذف"); }
+    }
+
     function handleCatalogImport(event) {
       const file = event.target.files && event.target.files[0];
       const msg = document.getElementById("catalogImportMsg");
