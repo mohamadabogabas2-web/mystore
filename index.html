@@ -525,6 +525,12 @@
           </div>
         </form>
 
+        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 mb-2 space-y-2">
+          <div class="text-xs font-black text-indigo-900">📦 استيراد كتالوج المواد من ملف</div>
+          <p class="text-[11px] text-indigo-700 leading-relaxed">اختر ملف <b>catalog.json</b> لإضافة كل موادك دفعة واحدة. المواد بلا سعر تبقى مخفية عن الزبائن حتى تضع لها سعراً. الموجود مسبقاً (بنفس الباركود) لا يُكرَّر. بعد الاستيراد اضغط "نشر".</p>
+          <input type="file" id="catalogFileInput" accept=".json,application/json" onchange="handleCatalogImport(event)" class="w-full text-xs" />
+          <p id="catalogImportMsg" class="text-[11px] font-bold text-indigo-800"></p>
+        </div>
         <input type="search" id="adminProductSearch" oninput="renderAdminProductsList()" placeholder="🔍 ابحث بالاسم أو الباركود..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
         <div id="adminProductsList" class="space-y-2">
         <div class="flex items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
@@ -790,7 +796,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.06.01";
+    const STORE_BUILD_VERSION = "2026.12.06.02";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -1308,7 +1314,7 @@
     }
 
     function renderCategories() {
-      const cats = ["الكل", ...new Set((storeState.products || []).map(p => p.category).filter(Boolean))];
+      const cats = ["الكل", ...new Set((storeState.products || []).filter(isPublished).map(p => p.category).filter(Boolean))];
       const bar = document.getElementById("categoriesBar");
       bar.innerHTML = cats.map(cat => {
         const active = selectedCategory === cat && !showOnlyFavorites;
@@ -1372,11 +1378,16 @@
       return `<span class="${st <= LOW_STOCK_LIMIT ? 'text-amber-600 font-black' : ''}">📦 الكمية: ${st}</span>`;
     }
 
+    // منتج منشور للزبائن فقط إذا كان له سعر أكبر من صفر؛ المنتجات بلا سعر تبقى مخفية (مسودّة) حتى تسعّرها
+    function isPublished(p) {
+      return Number(p && p.price) > 0;
+    }
+
     function renderProducts() {
       const query = (document.getElementById("searchInput").value || "").trim().toLowerCase();
       const sortBy = document.getElementById("sortSelect").value;
 
-      let list = [...(storeState.products || [])];
+      let list = (storeState.products || []).filter(isPublished);
 
       if (showOnlyFavorites) {
         list = list.filter(p => favorites.includes(p.id));
@@ -1549,7 +1560,7 @@
 
     function renderRelatedProducts(currentProd) {
       const related = (storeState.products || [])
-        .filter(item => item.id !== currentProd.id && item.category === currentProd.category)
+        .filter(item => item.id !== currentProd.id && item.category === currentProd.category && isPublished(item))
         .slice(0, 3);
       const section = document.getElementById("relatedProductsSection");
       const grid = document.getElementById("relatedProductsGrid");
@@ -2163,6 +2174,66 @@
     }
 
     // إدارة المنتجات في لوحة التحكم
+    function handleCatalogImport(event) {
+      const file = event.target.files && event.target.files[0];
+      const msg = document.getElementById("catalogImportMsg");
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          const arr = Array.isArray(data) ? data : (data.products || []);
+          if (!Array.isArray(arr) || !arr.length) throw new Error("الملف لا يحوي مواد");
+          const res = importCatalog(arr);
+          msg.textContent = `✅ أُضيفت ${res.added} مادة` + (res.skipped ? ` · تم تخطّي ${res.skipped} موجودة مسبقاً` : "") + ". اضغط (نشر) لحفظها للجميع.";
+          showToast(`تم استيراد ${res.added} مادة`);
+        } catch (e) {
+          msg.textContent = "❌ تعذّرت قراءة الملف: " + e.message;
+        }
+        event.target.value = "";
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    function importCatalog(arr) {
+      storeState.products = storeState.products || [];
+      const byBarcode = new Set(storeState.products.map(p => String(p.barcode || "").trim()).filter(Boolean));
+      const byId = new Set(storeState.products.map(p => p.id));
+      let added = 0, skipped = 0;
+      for (const row of arr) {
+        const barcode = String(row.barcode ?? row["الباركود"] ?? "").trim();
+        const number = String(row.number ?? row["الرقم"] ?? "").trim();
+        const name = String(row.name ?? row["الاسم"] ?? "").trim();
+        if (!name) { continue; }
+        const id = "bayan-" + (number || barcode || Math.random().toString(36).slice(2, 9));
+        if ((barcode && byBarcode.has(barcode)) || byId.has(id)) { skipped++; continue; }
+        const priceRaw = row.price ?? row["السعر"] ?? row["السعر بالدولار ($)"] ?? "";
+        const stockRaw = row.stock ?? row["الكمية"] ?? row["الكمية (اختياري)"] ?? "";
+        storeState.products.push({
+          id,
+          name,
+          price: Number(priceRaw) || 0,
+          oldPrice: null,
+          category: String(row.category ?? row["التصنيف"] ?? "").trim(),
+          options: "",
+          featured: false,
+          image: "",
+          desc: "",
+          barcode,
+          stock: (stockRaw === "" || stockRaw === null || stockRaw === undefined) ? null : Math.max(0, Math.floor(Number(stockRaw))),
+          unit: String(row.unit ?? row["الوحدة"] ?? "").trim()
+        });
+        if (barcode) byBarcode.add(barcode);
+        byId.add(id);
+        added++;
+      }
+      saveLocalState();
+      renderAdminProductsList();
+      renderCategories();
+      renderProducts();
+      return { added, skipped };
+    }
+
     function renderAdminProductsList() {
       const container = document.getElementById("adminProductsList");
       if (!container) return;
@@ -2189,6 +2260,7 @@
                 ${p.category || 'عام'} •
                 <span class="text-emerald-600 font-bold">${formatPrimaryAmount(p.price)}</span>
                 ${isSecondaryActive() ? `<span class="text-amber-700 font-bold"> (${formatSecondaryAmount(p.price)})</span>` : ''}
+                ${isPublished(p) ? '' : '<span class="text-[10px] font-black text-white bg-slate-400 px-1.5 py-0.5 rounded">بلا سعر · مخفي</span>'}
               </div>
               <div class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap gap-x-2">
                 ${p.barcode ? `<span dir="ltr">🏷️ ${p.barcode}</span>` : ''}
