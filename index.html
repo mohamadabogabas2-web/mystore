@@ -270,6 +270,15 @@
           <div id="modalOptionsList" class="flex flex-wrap gap-2"></div>
         </div>
 
+        <div id="modalQtyRow" class="flex items-center justify-between pt-1">
+          <span class="text-xs font-black text-slate-700">الكمية:</span>
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="changeModalQty(-1)" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-lg leading-none">−</button>
+            <span id="modalQtyValue" class="w-8 text-center font-black text-base">1</span>
+            <button type="button" onclick="changeModalQty(1)" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-lg leading-none">+</button>
+          </div>
+        </div>
+
         <div class="flex items-center gap-2 pt-2">
           <button id="modalAddToCartBtn" class="flex-1 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm transition">
             🛒 أضف إلى السلة
@@ -865,7 +874,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.07.03";
+    const STORE_BUILD_VERSION = "2026.12.07.05";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -884,6 +893,15 @@
     let showOnlyFavorites = false;
     let activeCoupon = null;
     let selectedModalOption = "";
+    let modalQty = 1;
+    let modalMaxQty = null;
+
+    function changeModalQty(d) {
+      modalQty = Math.max(1, modalQty + d);
+      if (modalMaxQty !== null) modalQty = Math.min(modalQty, Math.max(1, modalMaxQty));
+      const el = document.getElementById("modalQtyValue");
+      if (el) el.textContent = modalQty;
+    }
     // أوضاع العرض: 'both' (العملتين معاً), 'secondary' (الليرة السورية الجديدة فقط), 'primary' (العملة الأساسية فقط)
     let currencyDisplayMode = localStorage.getItem(CURRENCY_MODE_KEY) || "both";
 
@@ -1452,28 +1470,67 @@
     }
 
     // صورة بديلة تُرسم تلقائياً: بطاقة ملوّنة حسب التصنيف مكتوب عليها اسم المنتج (بلا أي حقوق)
-    const CAT_STYLE = {
-      "مشروبات": ["#0ea5e9", "🥤"], "دخان": ["#78716c", "🚬"], "غذائية": ["#f59e0b", "🛒"],
-      "موالح": ["#d97706", "🥜"], "ألبان وأجبان": ["#eab308", "🧀"], "البان واجبان": ["#eab308", "🧀"],
-      "منظفات": ["#14b8a6", "🧼"], "اكلات": ["#ef4444", "🍽️"], "أكلات": ["#ef4444", "🍽️"], "كيلو": ["#8b5cf6", "⚖️"]
-    };
+    // أيقونة ولون حسب كلمات التصنيف (مطابقة مرنة) + لون مشتق من الاسم للباقي
+    const CAT_RULES = [
+      [["قهوة", "بن", "نسكافيه", "شاي", "ساخن", "ساخنة"], "#92400e", "☕"],
+      [["مشروب", "عصير", "مياه", "ماء", "كولا", "بيبسي", "موية", "غازية", "طاقة"], "#0284c7", "🥤"],
+      [["دخان", "سجائر", "سيجار", "تبغ", "معسل"], "#57534e", "🚬"],
+      [["لبن", "ألبان", "البان", "جبن", "جبنة", "حليب", "زبدة", "قشطة", "بيض"], "#ca8a04", "🧀"],
+      [["موالح", "مكسرات", "فستق", "لوز", "كاجو", "بزر", "بندق", "جوز"], "#d97706", "🥜"],
+      [["منظف", "تنظيف", "صابون", "مسحوق", "جلي", "كلور", "معطر"], "#0d9488", "🧼"],
+      [["اكل", "أكل", "وجب", "معلب", "معكرون", "رز", "أرز", "برغل", "طحين", "سكر", "زيت", "صلصة", "بقول", "عدس"], "#dc2626", "🍽️"],
+      [["خضار", "خضر", "فواكه", "فاكهة", "فروت"], "#16a34a", "🥬"],
+      [["حلو", "حلوى", "شوكولا", "بسكويت", "كيك", "شيبس", "علكة", "مصاص"], "#db2777", "🍫"],
+      [["كيلو"], "#7c3aed", "⚖️"],
+      [["غذائ", "عام", "متنوع"], "#f59e0b", "🛒"]
+    ];
     function xmlEsc(t){ return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-    function placeholderImage(p) {
-      const st = CAT_STYLE[p && p.category] || ["#64748b", "📦"];
-      const color = st[0], icon = st[1];
+    function hashColor(str){
+      let h = 0; const s = String(str || "x");
+      for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+      const hue = h % 360;
+      return `hsl(${hue}, 55%, 45%)`;
+    }
+    function catStyle(cat){
+      const c = String(cat || "");
+      for (const [keys, color, icon] of CAT_RULES) {
+        if (keys.some(k => c.includes(k))) return [color, icon];
+      }
+      return [hashColor(c || "منتج"), "🛒"];
+    }
+    function shadeColor(hex, light){
+      // يغمّق أو يفتّح لون hex أو hsl بسيط للتدرّج؛ نعيد نفس اللون إن لم يكن hex
+      if (!hex.startsWith("#")) return hex;
+      const n = parseInt(hex.slice(1), 16);
+      let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+      const f = light;
+      r = Math.round(r + (255 - r) * (f > 0 ? f : 0) + r * (f < 0 ? f : 0));
+      g = Math.round(g + (255 - g) * (f > 0 ? f : 0) + g * (f < 0 ? f : 0));
+      b = Math.round(b + (255 - b) * (f > 0 ? f : 0) + b * (f < 0 ? f : 0));
+      const cl = v => Math.max(0, Math.min(255, v));
+      return "#" + [cl(r), cl(g), cl(b)].map(v => v.toString(16).padStart(2, "0")).join("");
+    }
+    function placeholderImage(p){
+      const [color, icon] = catStyle(p && p.category);
       const words = String((p && p.name) || "منتج").split(/\s+/);
       const lines = []; let cur = "";
-      for (const w of words) {
-        if ((cur + " " + w).trim().length > 16) { if (cur) lines.push(cur); cur = w; }
+      for (const w of words){
+        if ((cur + " " + w).trim().length > 15){ if (cur) lines.push(cur); cur = w; }
         else cur = (cur + " " + w).trim();
         if (lines.length >= 3) break;
       }
       if (cur && lines.length < 4) lines.push(cur);
       const shown = lines.slice(0, 4);
-      const startY = 205 - (shown.length - 1) * 17;
+      const startY = 212 - (shown.length - 1) * 16;
       const texts = shown.map((ln, i) =>
-        `<text x='150' y='${startY + i * 34}' font-family='Tahoma,Arial' font-size='26' font-weight='bold' fill='#ffffff' text-anchor='middle' direction='rtl'>${xmlEsc(ln)}</text>`).join("");
-      const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'><rect width='300' height='300' fill='${color}'/><rect width='300' height='300' fill='#000000' opacity='0.08'/><text x='150' y='115' font-size='74' text-anchor='middle'>${icon}</text>${texts}</svg>`;
+        `<text x='150' y='${startY + i * 32}' font-family='Tahoma,Arial' font-size='25' font-weight='bold' fill='#ffffff' text-anchor='middle' direction='rtl' style='paint-order:stroke' stroke='rgba(0,0,0,0.18)' stroke-width='0.6'>${xmlEsc(ln)}</text>`).join("");
+      const dark = shadeColor(color, -0.16);
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'>` +
+        `<rect width='300' height='300' fill='${color}'/>` +
+        `<rect y='188' width='300' height='112' fill='${dark}'/>` +
+        `<circle cx='150' cy='104' r='60' fill='rgba(255,255,255,0.15)'/>` +
+        `<text x='150' y='128' font-size='64' text-anchor='middle'>${icon}</text>` +
+        `${texts}</svg>`;
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
     function productImage(p) {
@@ -1618,22 +1675,29 @@
         optsContainer.classList.add("hidden");
       }
 
+      modalQty = 1;
+      modalMaxQty = getStock(p);
+      const qtyValEl = document.getElementById("modalQtyValue");
+      if (qtyValEl) qtyValEl.textContent = "1";
+      const qtyRow = document.getElementById("modalQtyRow");
       const modalStockEl = document.getElementById("modalProductStock");
       const modalBtn = document.getElementById("modalAddToCartBtn");
       const modalBadge = stockBadgeHTML(p);
       modalStockEl.innerHTML = modalBadge;
       modalStockEl.classList.toggle("hidden", !modalBadge);
       if (isOutOfStock(p)) {
+        if (qtyRow) qtyRow.classList.add("hidden");
         modalBtn.disabled = true;
         modalBtn.textContent = "نفدت الكمية";
         modalBtn.className = "flex-1 py-3 rounded-xl bg-slate-200 text-slate-500 font-extrabold text-sm cursor-not-allowed";
         modalBtn.onclick = null;
       } else {
+        if (qtyRow) qtyRow.classList.remove("hidden");
         modalBtn.disabled = false;
         modalBtn.textContent = "🛒 أضف إلى السلة";
         modalBtn.className = "flex-1 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm transition";
         modalBtn.onclick = () => {
-          if (addToCart(p.id, selectedModalOption)) closeProductModal();
+          if (addToCart(p.id, selectedModalOption, modalQty)) closeProductModal();
         };
       }
 
@@ -1693,7 +1757,8 @@
       addToCart(id, firstOpt);
     }
 
-    function addToCart(id, option = "") {
+    function addToCart(id, option = "", qty = 1) {
+      qty = Math.max(1, Math.floor(qty) || 1);
       const prod = (storeState.products || []).find(item => item.id === id);
       const st = getStock(prod);
       if (st !== null) {
@@ -1701,20 +1766,20 @@
           showToast("⚠️ عذراً، نفدت كمية هذا المنتج");
           return false;
         }
-        if (cartQtyForProduct(id) + 1 > st) {
+        if (cartQtyForProduct(id) + qty > st) {
           showToast(`⚠️ الكمية المتوفرة من هذا المنتج ${st} فقط`);
           return false;
         }
       }
       const existing = cart.find(c => c.id === id && c.option === option);
       if (existing) {
-        existing.qty += 1;
+        existing.qty += qty;
       } else {
-        cart.push({ id, option, qty: 1 });
+        cart.push({ id, option, qty });
       }
       localStorage.setItem(CART_KEY, JSON.stringify(cart));
       updateBadges();
-      showToast("✅ تمت الإضافة إلى السلة");
+      showToast(qty > 1 ? `✅ أُضيفت ${qty} إلى السلة` : "✅ تمت الإضافة إلى السلة");
       return true;
     }
 
