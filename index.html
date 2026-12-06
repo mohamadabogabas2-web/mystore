@@ -680,6 +680,18 @@
               <option value="whatsapp">واتساب فقط (الطريقة القديمة)</option>
             </select>
             <p class="text-[11px] text-slate-500">عند اختيار "داخل التطبيق" تصلك الطلبات في تبويب 🧾 الطلبات، ويمكنك تحويل أي طلب إلى واتساب الرقم المربوط.</p>
+
+            <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 mt-3 space-y-2">
+              <label class="block text-xs font-black text-sky-900">📨 إشعارات تيليغرام (يصلك إشعار على هاتفك فوراً عند كل طلب)</label>
+              <input type="text" id="setTelegramToken" dir="ltr" placeholder="Bot Token من BotFather" class="w-full px-3 py-2 rounded-xl border border-sky-300 bg-white text-sm" />
+              <div class="flex gap-2">
+                <input type="text" id="setTelegramChatId" dir="ltr" placeholder="Chat ID (معرّفك)" class="flex-1 px-3 py-2 rounded-xl border border-sky-300 bg-white text-sm" />
+                <button type="button" onclick="fetchTelegramChatId()" class="px-3 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold whitespace-nowrap">جلب المعرّف</button>
+              </div>
+              <button type="button" onclick="testTelegram()" class="px-3 py-1.5 rounded-lg bg-white border border-sky-300 text-sky-800 text-xs font-bold">🔔 إرسال إشعار تجريبي</button>
+              <p id="telegramTestMsg" class="text-[11px] font-bold text-sky-800"></p>
+              <p class="text-[11px] text-slate-500 leading-relaxed">الخطوات: أرسل <b>/start</b> للبوت من حسابك على تيليغرام، ثم الصق الـ Token واضغط "جلب المعرّف". تنبيه: الـ Token سيكون ظاهراً في كود الموقع، ولا يسمح لأحد إلا بإرسال رسائل عبر بوتك.</p>
+            </div>
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">العملة الأساسية:</label>
@@ -834,7 +846,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.07.01";
+    const STORE_BUILD_VERSION = "2026.12.07.02";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -903,6 +915,10 @@
           }
           if (!saved.settings.firebaseApiKey && boot.settings.firebaseApiKey) {
             saved.settings.firebaseApiKey = boot.settings.firebaseApiKey;
+          }
+          if (!saved.settings.telegramToken && boot.settings.telegramToken) {
+            saved.settings.telegramToken = boot.settings.telegramToken;
+            saved.settings.telegramChatId = boot.settings.telegramChatId;
           }
           if (!saved.settings.appDownloadUrl && boot.settings.appDownloadUrl) {
             saved.settings.appDownloadUrl = boot.settings.appDownloadUrl;
@@ -1846,6 +1862,67 @@
 
     let lastOrderForWa = null;
 
+    async function sendTelegramOrder(order) {
+      const tk = (storeState.settings?.telegramToken || "").trim();
+      const cid = (storeState.settings?.telegramChatId || "").trim();
+      if (!tk || !cid) return;
+      const text = "🔔 طلب جديد!\n\n" + orderWhatsAppText(order).replace(/\*/g, "");
+      try {
+        await fetch(`https://api.telegram.org/bot${tk}/sendMessage`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: cid, text })
+        });
+      } catch (e) {
+        try { await fetch(`https://api.telegram.org/bot${tk}/sendMessage?chat_id=${encodeURIComponent(cid)}&text=${encodeURIComponent(text)}`, { mode: "no-cors" }); } catch (e2) {}
+      }
+    }
+
+    async function testTelegram() {
+      const tk = document.getElementById("setTelegramToken").value.trim();
+      const cid = document.getElementById("setTelegramChatId").value.trim();
+      const msg = document.getElementById("telegramTestMsg");
+      if (!tk || !cid) { msg.textContent = "أدخل الـ Token والـ Chat ID أولاً"; return; }
+      msg.textContent = "⏳ جارِ الإرسال...";
+      try {
+        const r = await fetch(`https://api.telegram.org/bot${tk}/sendMessage`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: cid, text: "✅ اختبار: إشعارات متجرك على تيليغرام تعمل!" })
+        });
+        const d = await r.json();
+        msg.textContent = d.ok ? "✅ تم الإرسال! تحقق من تيليغرام." : "❌ " + (d.description || "تحقق من الـ Token والمعرّف");
+      } catch (e) {
+        try {
+          await fetch(`https://api.telegram.org/bot${tk}/sendMessage?chat_id=${encodeURIComponent(cid)}&text=${encodeURIComponent("✅ اختبار")}`, { mode: "no-cors" });
+          msg.textContent = "أُرسل الطلب — تحقق من تيليغرام. إن لم يصل، راجع الـ Token والمعرّف.";
+        } catch (e2) { msg.textContent = "❌ تعذّر الاتصال بتيليغرام"; }
+      }
+    }
+
+    async function fetchTelegramChatId() {
+      const tk = document.getElementById("setTelegramToken").value.trim();
+      const msg = document.getElementById("telegramTestMsg");
+      if (!tk) { msg.textContent = "أدخل الـ Token أولاً"; return; }
+      msg.textContent = "⏳ جارِ الجلب...";
+      try {
+        const r = await fetch(`https://api.telegram.org/bot${tk}/getUpdates`);
+        const d = await r.json();
+        if (d.ok && d.result && d.result.length) {
+          for (let i = d.result.length - 1; i >= 0; i--) {
+            const u = d.result[i];
+            const chat = (u.message && u.message.chat) || (u.my_chat_member && u.my_chat_member.chat) || (u.channel_post && u.channel_post.chat);
+            if (chat && chat.id) {
+              document.getElementById("setTelegramChatId").value = chat.id;
+              msg.textContent = `✅ تم جلب المعرّف: ${chat.id} — اضغط "حفظ الإعدادات".`;
+              return;
+            }
+          }
+        }
+        msg.textContent = "لم أجد رسائل. أرسل /start للبوت من حسابك ثم أعد المحاولة.";
+      } catch (e) {
+        msg.textContent = "تعذّر الجلب تلقائياً. أرسل رسالة لـ @userinfobot لمعرفة معرّفك، والصقه يدوياً.";
+      }
+    }
+
     function buildOrderObject() {
       const name = document.getElementById("custName").value.trim();
       const phone = document.getElementById("custPhone").value.trim();
@@ -1914,6 +1991,7 @@
       if (!name || !phone || !address) { showToast("⚠️ يرجى تعبئة الاسم والهاتف والعنوان"); return; }
 
       const order = buildOrderObject();
+      sendTelegramOrder(order);
       const mode = storeState.settings?.orderMode || "both";
       const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
       let saved = false;
@@ -2317,6 +2395,8 @@
       document.getElementById("setFirebaseApiKey").value = s.firebaseApiKey || "";
       updateAdminAuthStatus();
       document.getElementById("setRequireCustomerOtp").checked = s.requireCustomerOtp !== false;
+      document.getElementById("setTelegramToken").value = s.telegramToken || "";
+      document.getElementById("setTelegramChatId").value = s.telegramChatId || "";
       updateDetectedPlatformPreview();
     }
 
@@ -2353,7 +2433,9 @@
         appDownloadUrl: document.getElementById("setAppDownloadUrl").value.trim(),
         firebaseUrl: document.getElementById("setFirebaseUrl").value.trim().replace(/\/+$/, ""),
         firebaseApiKey: document.getElementById("setFirebaseApiKey").value.trim(),
-        requireCustomerOtp: document.getElementById("setRequireCustomerOtp").checked
+        requireCustomerOtp: document.getElementById("setRequireCustomerOtp").checked,
+        telegramToken: document.getElementById("setTelegramToken").value.trim(),
+        telegramChatId: document.getElementById("setTelegramChatId").value.trim()
       };
       saveLocalState();
       applyStoreUI();
