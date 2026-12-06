@@ -796,7 +796,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.06.02";
+    const STORE_BUILD_VERSION = "2026.12.06.03";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -1378,6 +1378,35 @@
       return `<span class="${st <= LOW_STOCK_LIMIT ? 'text-amber-600 font-black' : ''}">📦 الكمية: ${st}</span>`;
     }
 
+    // صورة بديلة تُرسم تلقائياً: بطاقة ملوّنة حسب التصنيف مكتوب عليها اسم المنتج (بلا أي حقوق)
+    const CAT_STYLE = {
+      "مشروبات": ["#0ea5e9", "🥤"], "دخان": ["#78716c", "🚬"], "غذائية": ["#f59e0b", "🛒"],
+      "موالح": ["#d97706", "🥜"], "ألبان وأجبان": ["#eab308", "🧀"], "البان واجبان": ["#eab308", "🧀"],
+      "منظفات": ["#14b8a6", "🧼"], "اكلات": ["#ef4444", "🍽️"], "أكلات": ["#ef4444", "🍽️"], "كيلو": ["#8b5cf6", "⚖️"]
+    };
+    function xmlEsc(t){ return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+    function placeholderImage(p) {
+      const st = CAT_STYLE[p && p.category] || ["#64748b", "📦"];
+      const color = st[0], icon = st[1];
+      const words = String((p && p.name) || "منتج").split(/\s+/);
+      const lines = []; let cur = "";
+      for (const w of words) {
+        if ((cur + " " + w).trim().length > 16) { if (cur) lines.push(cur); cur = w; }
+        else cur = (cur + " " + w).trim();
+        if (lines.length >= 3) break;
+      }
+      if (cur && lines.length < 4) lines.push(cur);
+      const shown = lines.slice(0, 4);
+      const startY = 205 - (shown.length - 1) * 17;
+      const texts = shown.map((ln, i) =>
+        `<text x='150' y='${startY + i * 34}' font-family='Tahoma,Arial' font-size='26' font-weight='bold' fill='#ffffff' text-anchor='middle' direction='rtl'>${xmlEsc(ln)}</text>`).join("");
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'><rect width='300' height='300' fill='${color}'/><rect width='300' height='300' fill='#000000' opacity='0.08'/><text x='150' y='115' font-size='74' text-anchor='middle'>${icon}</text>${texts}</svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+    function productImage(p) {
+      return (p && p.image) ? p.image : placeholderImage(p);
+    }
+
     // منتج منشور للزبائن فقط إذا كان له سعر أكبر من صفر؛ المنتجات بلا سعر تبقى مخفية (مسودّة) حتى تسعّرها
     function isPublished(p) {
       return Number(p && p.price) > 0;
@@ -1427,7 +1456,7 @@
 
       grid.innerHTML = list.map(p => {
         const isFav = favorites.includes(p.id);
-        const imgUrl = p.image || "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80";
+        const imgUrl = productImage(p);
         const soldOut = isOutOfStock(p);
         return `
           <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden flex flex-col card-hover ${soldOut ? 'opacity-70' : ''}">
@@ -1475,7 +1504,7 @@
       const p = (storeState.products || []).find(item => item.id === id);
       if (!p) return;
 
-      document.getElementById("modalProductImg").src = p.image || "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80";
+      document.getElementById("modalProductImg").src = productImage(p);
       document.getElementById("modalProductCategory").textContent = p.category || "عام";
       document.getElementById("modalProductName").textContent = p.name;
       document.getElementById("modalProductPrice").textContent = formatPrimaryAmount(p.price);
@@ -1572,7 +1601,7 @@
       section.classList.remove("hidden");
       grid.innerHTML = related.map(r => `
         <div onclick="openProductModal('${r.id}')" class="cursor-pointer bg-slate-50 rounded-xl p-2 border border-slate-200 text-center">
-          <img src="${r.image || ''}" class="w-full h-14 object-cover rounded-lg mb-1" />
+          <img src="${productImage(r)}" class="w-full h-14 object-cover rounded-lg mb-1" />
           <div class="text-[11px] font-bold truncate">${r.name}</div>
           <div class="text-[11px] font-black text-emerald-600">${formatPrimaryAmount(r.price)}</div>
           ${isSecondaryActive() ? `<div class="text-[10px] font-bold text-amber-700">${formatSecondaryAmount(r.price)}</div>` : ''}
@@ -2217,7 +2246,7 @@
           category: String(row.category ?? row["التصنيف"] ?? "").trim(),
           options: "",
           featured: false,
-          image: "",
+          image: String(row.image ?? row["الصورة"] ?? "").trim(),
           desc: "",
           barcode,
           stock: (stockRaw === "" || stockRaw === null || stockRaw === undefined) ? null : Math.max(0, Math.floor(Number(stockRaw))),
@@ -2253,7 +2282,7 @@
       container.innerHTML = list.map(p => `
         <div class="flex items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
           <div class="flex items-center gap-3">
-            <img src="${p.image || 'https://placehold.co/100x100/e2e8f0/475569?text=AJ'}" class="w-12 h-12 rounded-lg object-cover bg-slate-100" />
+            <img src="${productImage(p)}" class="w-12 h-12 rounded-lg object-cover bg-slate-100" />
             <div>
               <div class="font-extrabold text-xs sm:text-sm">${p.name}</div>
               <div class="text-xs text-slate-500">
