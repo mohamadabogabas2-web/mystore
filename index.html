@@ -498,6 +498,7 @@
       <!-- تبويبات الإدارة -->
       <div class="flex border-b border-slate-200 bg-slate-50 px-4 pt-2 gap-2 overflow-x-auto">
         <button onclick="switchAdminTab('products')" id="tabBtnProducts" class="px-4 py-2.5 text-xs font-bold text-slate-500">📦 المنتجات</button>
+        <button onclick="switchAdminTab('pricing')" id="tabBtnPricing" class="px-4 py-2.5 text-xs font-bold text-slate-500 whitespace-nowrap">💲 تسعير سريع</button>
         <button onclick="switchAdminTab('orders')" id="tabBtnOrders" class="px-4 py-2.5 text-xs font-bold text-slate-500 whitespace-nowrap">🧾 الطلبات <span id="ordersTabBadge" class="hidden mr-1 inline-flex items-center justify-center min-w-[18px] h-[18px] text-[10px] font-black text-white bg-rose-500 rounded-full px-1 align-middle">0</span></button>
         <button onclick="switchAdminTab('bayan')" id="tabBtnBayan" class="px-4 py-2.5 text-xs font-bold text-slate-500 whitespace-nowrap">📥 استيراد من البيان</button>
         <button onclick="switchAdminTab('settings')" id="tabBtnSettings" class="px-4 py-2.5 text-xs font-black border-b-2 border-slate-900 text-slate-900">⚙️ الإعدادات والعملات</button>
@@ -586,6 +587,24 @@
       </div>
 
       <!-- محتوى تبويب الاستيراد من برنامج البيان -->
+      <!-- محتوى تبويب التسعير السريع -->
+      <div id="adminTabPricing" class="hidden p-4 sm:p-6 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h3 class="font-black text-sm text-slate-800">💲 تسعير سريع</h3>
+          <span id="pricingProgress" class="text-xs font-black text-emerald-700"></span>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          <input type="search" id="pricingSearch" oninput="renderPricingList()" placeholder="🔍 بحث بالاسم أو الباركود..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <select id="pricingFilter" onchange="renderPricingList()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="unpriced">بلا سعر فقط</option>
+            <option value="all">كل المواد</option>
+          </select>
+        </div>
+        <p class="text-[11px] text-slate-500">اكتب السعر بالدولار لكل مادة واضغط Enter للانتقال للتالية. يُحفظ محلياً فوراً، وعند الانتهاء اضغط "نشر الأسعار".</p>
+        <div id="pricingList" class="space-y-1.5 max-h-[55vh] overflow-y-auto"></div>
+        <button onclick="publishToFirebase()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-lg">☁️ نشر الأسعار للجميع</button>
+      </div>
+
       <!-- محتوى تبويب الطلبات -->
       <div id="adminTabOrders" class="hidden p-4 sm:p-6 space-y-4">
         <div class="flex items-center justify-between gap-2">
@@ -846,7 +865,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.07.02";
+    const STORE_BUILD_VERSION = "2026.12.07.03";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -2193,7 +2212,7 @@
     }
 
     function switchAdminTab(tab) {
-      ["Products", "Orders", "Bayan", "Settings", "Coupons"].forEach(t => {
+      ["Products", "Pricing", "Orders", "Bayan", "Settings", "Coupons"].forEach(t => {
         document.getElementById(`adminTab${t}`).classList.add("hidden");
         document.getElementById(`tabBtn${t}`).className = "px-4 py-2.5 text-xs font-bold text-slate-500";
       });
@@ -2201,6 +2220,7 @@
       document.getElementById(`adminTab${cap}`).classList.remove("hidden");
       document.getElementById(`tabBtn${cap}`).className = "px-4 py-2.5 text-xs font-black border-b-2 border-slate-900 text-slate-900";
       if (tab === "orders") loadAdminOrders();
+      if (tab === "pricing") renderPricingList();
     }
 
     // =========================================================
@@ -2443,6 +2463,49 @@
     }
 
     // إدارة المنتجات في لوحة التحكم
+    // ============ أداة التسعير السريع ============
+    function updatePricingProgress() {
+      const items = storeState.products || [];
+      const el = document.getElementById("pricingProgress");
+      if (el) el.textContent = `مُسعّر ${items.filter(isPublished).length} / ${items.length}`;
+    }
+
+    function renderPricingList() {
+      const list = document.getElementById("pricingList");
+      if (!list) return;
+      updatePricingProgress();
+      const q = (document.getElementById("pricingSearch")?.value || "").trim().toLowerCase();
+      const filter = document.getElementById("pricingFilter")?.value || "unpriced";
+      let view = storeState.products || [];
+      if (filter === "unpriced") view = view.filter(p => !isPublished(p));
+      if (q) view = view.filter(p => String(p.name || "").toLowerCase().includes(q) || String(p.barcode || "").includes(q));
+      const capped = view.length > 300;
+      view = view.slice(0, 300);
+      if (!view.length) {
+        list.innerHTML = `<p class="text-center text-xs text-slate-400 py-6 font-bold">${filter === "unpriced" ? "🎉 كل المواد المعروضة مُسعّرة!" : "لا توجد مواد."}</p>`;
+        return;
+      }
+      list.innerHTML = view.map(p => `
+        <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-lg p-2">
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-bold text-slate-800 truncate">${p.name || ""}</div>
+            <div class="text-[10px] text-slate-400" dir="ltr">${p.barcode || ""}${p.category ? " · " + p.category : ""}</div>
+          </div>
+          <input type="number" step="0.01" min="0" value="${isPublished(p) ? p.price : ""}" placeholder="السعر $"
+            onchange="applyPrice('${p.id}', this.value)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();const a=[...document.querySelectorAll('.pricing-input')];const i=a.indexOf(this);if(a[i+1])a[i+1].focus();}"
+            class="pricing-input w-24 px-2 py-1.5 rounded-lg border border-slate-300 text-sm text-center font-bold" />
+        </div>`).join("") + (capped ? `<p class="text-center text-[11px] text-slate-400 py-2">يُعرض أول 300 مادة — استخدم البحث للوصول لبقية المواد.</p>` : "");
+    }
+
+    function applyPrice(id, val) {
+      const p = (storeState.products || []).find(x => x.id === id);
+      if (!p) return;
+      p.price = Number(val) || 0;
+      saveLocalState();
+      updatePricingProgress();
+    }
+
     // ============ إدارة الطلبات في لوحة التحكم ============
     let adminOrders = [];
     let adminOrderFilter = "all";
