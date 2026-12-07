@@ -29,6 +29,7 @@
   </div>
 
   <!-- شريط الإعلان العلوي -->
+  <div id="storeClosedBanner" class="hidden bg-rose-600 text-white text-xs sm:text-sm py-2 px-4 text-center font-black"></div>
   <div id="topAnnouncement" class="bg-slate-900 text-amber-400 text-xs sm:text-sm py-2 px-4 text-center font-bold">
     أهلاً بكم في متجر AJ Store — اطلب الآن ويصلك بأسرع وقت!
   </div>
@@ -105,7 +106,7 @@
           <option value="featured">المنتجات المميزة</option>
         </select>
         <button onclick="openCustomerOrdersModal()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-bold text-slate-700 whitespace-nowrap">
-          📦 طلباتي
+          📦 طلباتي وتتبّعها
         </button>
       </div>
     </div>
@@ -335,6 +336,7 @@
         </div>
 
         <div id="checkoutFieldsWrapper" class="space-y-2.5">
+          <select id="custArea" onchange="renderCart()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm hidden bg-white"></select>
           <input type="text" id="custName" placeholder="الاسم الكامل *" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none" />
           <input type="tel" id="custPhone" placeholder="رقم الهاتف / واتساب *" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none" />
           <input type="text" id="custAddress" placeholder="العنوان بالتفصيل (المدينة - الحي) *" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none" />
@@ -365,7 +367,8 @@
         </div>
       </div>
 
-      <button onclick="submitOrder()" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-lg transition flex items-center justify-center gap-2">
+      <p id="cartOrderNotice" class="hidden text-xs font-black text-rose-600 text-center"></p>
+      <button id="cartSubmitBtn" onclick="submitOrder()" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-lg transition flex items-center justify-center gap-2">
         <span>✅ إرسال الطلب</span>
       </button>
     </div>
@@ -507,7 +510,7 @@
       <!-- تبويبات الإدارة -->
       <div class="flex border-b border-slate-200 bg-slate-50 px-4 pt-2 gap-2 overflow-x-auto">
         <button onclick="switchAdminTab('products')" id="tabBtnProducts" class="px-4 py-2.5 text-xs font-bold text-slate-500">📦 المنتجات</button>
-        <button onclick="switchAdminTab('pricing')" id="tabBtnPricing" class="px-4 py-2.5 text-xs font-bold text-slate-500 whitespace-nowrap">💲 تسعير سريع</button>
+        <button onclick="switchAdminTab('pricing')" id="tabBtnPricing" class="px-4 py-2.5 text-xs font-bold text-slate-500 whitespace-nowrap">💲 التسعير والمخزون</button>
         <button onclick="switchAdminTab('orders')" id="tabBtnOrders" class="px-4 py-2.5 text-xs font-bold text-slate-500 whitespace-nowrap">🧾 الطلبات <span id="ordersTabBadge" class="hidden mr-1 inline-flex items-center justify-center min-w-[18px] h-[18px] text-[10px] font-black text-white bg-rose-500 rounded-full px-1 align-middle">0</span></button>
         <button onclick="switchAdminTab('bayan')" id="tabBtnBayan" class="px-4 py-2.5 text-xs font-bold text-slate-500 whitespace-nowrap">📥 استيراد من البيان</button>
         <button onclick="switchAdminTab('settings')" id="tabBtnSettings" class="px-4 py-2.5 text-xs font-black border-b-2 border-slate-900 text-slate-900">⚙️ الإعدادات والعملات</button>
@@ -599,7 +602,7 @@
       <!-- محتوى تبويب التسعير السريع -->
       <div id="adminTabPricing" class="hidden p-4 sm:p-6 space-y-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <h3 class="font-black text-sm text-slate-800">💲 تسعير سريع</h3>
+          <h3 class="font-black text-sm text-slate-800">💲 التسعير والمخزون</h3>
           <span id="pricingProgress" class="text-xs font-black text-emerald-700"></span>
         </div>
         <div class="flex gap-2 flex-wrap">
@@ -609,7 +612,7 @@
             <option value="all">كل المواد</option>
           </select>
         </div>
-        <p class="text-[11px] text-slate-500">اكتب السعر بالدولار لكل مادة واضغط Enter للانتقال للتالية. يُحفظ محلياً فوراً، وعند الانتهاء اضغط "نشر الأسعار".</p>
+        <p class="text-[11px] text-slate-500">السعر بالدولار، والكمية (اتركها فارغة = غير محدودة). يُحفظ محلياً فوراً، وعند الانتهاء اضغط "نشر".</p>
         <div id="pricingList" class="space-y-1.5 max-h-[55vh] overflow-y-auto"></div>
         <button onclick="publishToFirebase()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-lg">☁️ نشر الأسعار للجميع</button>
       </div>
@@ -734,6 +737,22 @@
             <input type="number" step="0.01" id="setFreeShippingMin" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
           <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">الحد الأدنى للطلب (0 لإلغاء):</label>
+            <input type="number" step="0.01" id="setMinOrder" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">أوقات العمل (من - إلى، فارغة = دائماً مفتوح):</label>
+            <div class="flex gap-2">
+              <input type="time" id="setOpenTime" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <input type="time" id="setCloseTime" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">مناطق التوصيل ورسومها (كل سطر: المنطقة = الرسوم):</label>
+            <textarea id="setDeliveryAreas" rows="3" dir="rtl" placeholder="دمشق = 3&#10;ريف دمشق = 5" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+            <p class="text-[11px] text-slate-500 mt-1">عند تعبئتها يختار الزبون منطقته وتُحسب الرسوم تلقائياً. فارغة = رسوم التوصيل الثابتة فوق.</p>
+          </div>
+          <div class="sm:col-span-2">
             <label class="block text-xs font-bold text-slate-700 mb-1">شريط الإعلان العلوي:</label>
             <input type="text" id="setAnnouncement" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
@@ -874,7 +893,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.07.05";
+    const STORE_BUILD_VERSION = "2026.12.07.08";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -893,6 +912,7 @@
     let showOnlyFavorites = false;
     let activeCoupon = null;
     let selectedModalOption = "";
+    let lastCartSubtotal = 0;
     let modalQty = 1;
     let modalMaxQty = null;
 
@@ -1394,6 +1414,7 @@
       updateCustomerAuthUI();
       updateCurrencyToggleUI();
       updateBadges();
+      updateStoreOpenBanner();
       renderCategories();
       renderProducts();
     }
@@ -1784,12 +1805,71 @@
     }
 
     function openCartModal() {
+      populateCheckoutAreas();
       renderCart();
       document.getElementById("cartModal").classList.remove("hidden");
     }
 
     function closeCartModal() {
       document.getElementById("cartModal").classList.add("hidden");
+    }
+
+    function parseAreas(str) {
+      return String(str || "").split(/\n+/).map(line => {
+        const m = line.split("=");
+        if (m.length < 2) return null;
+        const name = m[0].trim();
+        const fee = Number(m[1].trim());
+        if (!name || isNaN(fee)) return null;
+        return { name, fee };
+      }).filter(Boolean);
+    }
+
+    function isStoreOpen() {
+      const o = storeState.settings?.openTime, c = storeState.settings?.closeTime;
+      if (!o || !c) return true;
+      const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + (m || 0); };
+      const open = toMin(o), close = toMin(c), now = new Date(); const cur = now.getHours() * 60 + now.getMinutes();
+      if (open === close) return true;
+      return close > open ? (cur >= open && cur < close) : (cur >= open || cur < close);
+    }
+
+    function hoursText() {
+      const o = storeState.settings?.openTime, c = storeState.settings?.closeTime;
+      return (o && c) ? `أوقات العمل من ${o} إلى ${c}` : "";
+    }
+
+    function updateStoreOpenBanner() {
+      const el = document.getElementById("storeClosedBanner");
+      if (!el) return;
+      if (!isStoreOpen()) { el.textContent = "🔴 المتجر مغلق الآن — " + hoursText(); el.classList.remove("hidden"); }
+      else el.classList.add("hidden");
+    }
+
+    function populateCheckoutAreas() {
+      const sel = document.getElementById("custArea");
+      if (!sel) return;
+      const areas = parseAreas(storeState.settings?.deliveryAreas);
+      if (!areas.length) { sel.classList.add("hidden"); sel.innerHTML = ""; return; }
+      const prev = sel.value;
+      sel.innerHTML = areas.map(a => `<option value="${a.name}">🚚 ${a.name} — ${formatPrimaryAmount(a.fee)}</option>`).join("");
+      if (prev && areas.some(a => a.name === prev)) sel.value = prev;
+      sel.classList.remove("hidden");
+    }
+
+    function updateCartOrderNotice(subtotal) {
+      const btn = document.getElementById("cartSubmitBtn");
+      const notice = document.getElementById("cartOrderNotice");
+      if (!btn || !notice) return;
+      let msg = null;
+      if (!isStoreOpen()) msg = "🔴 المتجر مغلق الآن — " + hoursText();
+      else {
+        const minOrder = Number(storeState.settings?.minOrder || 0);
+        if (minOrder > 0 && subtotal > 0 && subtotal < minOrder)
+          msg = `الحد الأدنى للطلب ${formatPrimaryAmount(minOrder)} — أضف بقيمة ${formatPrimaryAmount(minOrder - subtotal)}`;
+      }
+      if (msg) { notice.textContent = msg; notice.classList.remove("hidden"); btn.disabled = true; btn.classList.add("opacity-50", "cursor-not-allowed"); }
+      else { notice.classList.add("hidden"); btn.disabled = false; btn.classList.remove("opacity-50", "cursor-not-allowed"); }
     }
 
     function renderCart() {
@@ -1853,7 +1933,15 @@
       }, 0);
 
       const freeMin = Number(storeState.settings?.freeShippingMin || 0);
-      const baseShip = Number(storeState.settings?.shippingFee || 0);
+      const areas = parseAreas(storeState.settings?.deliveryAreas);
+      let baseShip;
+      if (areas.length) {
+        const selName = document.getElementById("custArea")?.value;
+        const sel = areas.find(a => a.name === selName) || areas[0];
+        baseShip = Number(sel.fee) || 0;
+      } else {
+        baseShip = Number(storeState.settings?.shippingFee || 0);
+      }
       const freeBar = document.getElementById("freeShippingBar");
 
       let shipping = subtotal > 0 ? baseShip : 0;
@@ -1891,6 +1979,9 @@
       } else {
         secTotalEl.classList.add("hidden");
       }
+
+      lastCartSubtotal = subtotal;
+      updateCartOrderNotice(subtotal);
     }
 
     function cartStockWarningHTML(p) {
@@ -2024,6 +2115,7 @@
         createdAt: Date.now(),
         dateText: new Date().toLocaleString("ar-EG"),
         name, phone, address, note,
+        area: document.getElementById("custArea")?.value || "",
         items,
         total: totalText,
         status: "new",
@@ -2060,6 +2152,9 @@
 
     async function submitOrder() {
       if (cart.length === 0) { showToast("⚠️ السلة فارغة!"); return; }
+      if (!isStoreOpen()) { showToast("🔴 المتجر مغلق الآن — " + hoursText()); return; }
+      const minOrderV = Number(storeState.settings?.minOrder || 0);
+      if (minOrderV > 0 && lastCartSubtotal < minOrderV) { showToast(`⚠️ الحد الأدنى للطلب ${formatPrimaryAmount(minOrderV)}`); return; }
       const stockProblem = getCartStockProblem();
       if (stockProblem) {
         showToast(`⚠️ الكمية المطلوبة من "${stockProblem.name}" غير متوفرة، عدّل السلة أولاً`);
@@ -2088,13 +2183,14 @@
             body: JSON.stringify(order)
           });
           saved = res.ok;
+          if (saved) { try { const d = await res.json(); order._id = d && d.name; } catch (e) {} }
         } catch (e) { saved = false; }
       }
 
       // سجل محلي للزبون
       try {
         const pastOrders = JSON.parse(localStorage.getItem(ORDERS_KEY) || "[]");
-        pastOrders.unshift({ date: order.dateText, items: [...cart], total: order.total });
+        pastOrders.unshift({ id: order._id || null, date: order.dateText, items: [...cart], total: order.total, status: "new" });
         localStorage.setItem(ORDERS_KEY, JSON.stringify(pastOrders.slice(0, 15)));
       } catch (e) {}
 
@@ -2186,7 +2282,11 @@
       window.open(`https://wa.me/${storePhone}?text=${encodeURIComponent(message)}`, "_blank");
     }
 
-    function openCustomerOrdersModal() {
+    function statusBadgeClass(st) {
+      return st === "new" ? "bg-amber-100 text-amber-800" : st === "confirmed" ? "bg-sky-100 text-sky-800" : st === "done" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600";
+    }
+
+    async function openCustomerOrdersModal() {
       const list = JSON.parse(localStorage.getItem(ORDERS_KEY) || "[]");
       const container = document.getElementById("customerOrdersList");
       if (list.length === 0) {
@@ -2194,15 +2294,37 @@
       } else {
         container.innerHTML = list.map((ord, idx) => `
           <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-            <div class="flex justify-between text-xs font-extrabold">
+            <div class="flex justify-between items-center text-xs font-extrabold">
               <span>📅 ${ord.date}</span>
               <span class="text-emerald-600">${ord.total}</span>
             </div>
+            <div><span id="custOrderStatus-${idx}" class="text-[11px] font-black px-2 py-0.5 rounded-full ${statusBadgeClass(ord.status || "new")}">${(typeof ORDER_STATUS !== "undefined" && ORDER_STATUS[ord.status || "new"]) || "🆕 جديد"}</span></div>
             <button onclick="reorderPastOrder(${idx})" class="w-full py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">🔄 إعادة طلب نفس المنتجات</button>
           </div>
         `).join("");
       }
       document.getElementById("customerOrdersModal").classList.remove("hidden");
+
+      // تحديث حالة الطلبات مباشرة من Firebase
+      const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
+      if (!fbUrl) return;
+      let changed = false;
+      for (let i = 0; i < list.length; i++) {
+        const ord = list[i];
+        if (!ord.id) continue;
+        try {
+          const r = await fetch(`${fbUrl}/orders/${ord.id}/status.json?t=${Date.now()}`);
+          if (!r.ok) continue;
+          const st = await r.json();
+          if (st && st !== ord.status) { ord.status = st; changed = true; }
+          const el = document.getElementById(`custOrderStatus-${i}`);
+          if (el && st) {
+            el.textContent = (typeof ORDER_STATUS !== "undefined" && ORDER_STATUS[st]) || st;
+            el.className = `text-[11px] font-black px-2 py-0.5 rounded-full ${statusBadgeClass(st)}`;
+          }
+        } catch (e) {}
+      }
+      if (changed) localStorage.setItem(ORDERS_KEY, JSON.stringify(list));
     }
 
     function reorderPastOrder(idx) {
@@ -2472,6 +2594,10 @@
       document.getElementById("setShippingFee").value = s.shippingFee ?? 0;
       document.getElementById("setFreeShippingMin").value = s.freeShippingMin ?? 0;
       document.getElementById("setAnnouncement").value = s.announcement || "";
+      document.getElementById("setMinOrder").value = s.minOrder ?? 0;
+      document.getElementById("setOpenTime").value = s.openTime || "";
+      document.getElementById("setCloseTime").value = s.closeTime || "";
+      document.getElementById("setDeliveryAreas").value = s.deliveryAreas || "";
       document.getElementById("setSecondaryEnabled").checked = s.secondaryCurrencyEnabled !== false;
       document.getElementById("setSecondaryCurrency").value = s.secondaryCurrency || "ل.س جديدة";
       document.getElementById("setExchangeRate").value = s.exchangeRate ?? 100;
@@ -2512,6 +2638,10 @@
         shippingFee: Number(document.getElementById("setShippingFee").value || 0),
         freeShippingMin: Number(document.getElementById("setFreeShippingMin").value || 0),
         announcement: document.getElementById("setAnnouncement").value.trim(),
+        minOrder: Number(document.getElementById("setMinOrder").value || 0),
+        openTime: document.getElementById("setOpenTime").value,
+        closeTime: document.getElementById("setCloseTime").value,
+        deliveryAreas: document.getElementById("setDeliveryAreas").value.trim(),
         secondaryCurrencyEnabled: document.getElementById("setSecondaryEnabled").checked,
         secondaryCurrency: document.getElementById("setSecondaryCurrency").value.trim() || "ل.س جديدة",
         exchangeRate: Number(document.getElementById("setExchangeRate").value || 100),
@@ -2550,16 +2680,19 @@
         list.innerHTML = `<p class="text-center text-xs text-slate-400 py-6 font-bold">${filter === "unpriced" ? "🎉 كل المواد المعروضة مُسعّرة!" : "لا توجد مواد."}</p>`;
         return;
       }
-      list.innerHTML = view.map(p => `
+      list.innerHTML = `<div class="flex items-center gap-2 px-2 text-[10px] font-black text-slate-400"><span class="flex-1">المادة</span><span class="w-24 text-center">السعر $</span><span class="w-16 text-center">الكمية</span></div>` + view.map(p => `
         <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-lg p-2">
           <div class="flex-1 min-w-0">
             <div class="text-xs font-bold text-slate-800 truncate">${p.name || ""}</div>
             <div class="text-[10px] text-slate-400" dir="ltr">${p.barcode || ""}${p.category ? " · " + p.category : ""}</div>
           </div>
-          <input type="number" step="0.01" min="0" value="${isPublished(p) ? p.price : ""}" placeholder="السعر $"
+          <input type="number" step="0.01" min="0" value="${isPublished(p) ? p.price : ""}" placeholder="السعر"
             onchange="applyPrice('${p.id}', this.value)"
             onkeydown="if(event.key==='Enter'){event.preventDefault();const a=[...document.querySelectorAll('.pricing-input')];const i=a.indexOf(this);if(a[i+1])a[i+1].focus();}"
             class="pricing-input w-24 px-2 py-1.5 rounded-lg border border-slate-300 text-sm text-center font-bold" />
+          <input type="number" step="1" min="0" value="${(p.stock === null || p.stock === undefined || p.stock === '') ? '' : p.stock}" placeholder="∞"
+            onchange="applyStock('${p.id}', this.value)"
+            class="w-16 px-1.5 py-1.5 rounded-lg border border-slate-300 text-sm text-center" title="الكمية المتوفرة (فارغ = غير محدودة)" />
         </div>`).join("") + (capped ? `<p class="text-center text-[11px] text-slate-400 py-2">يُعرض أول 300 مادة — استخدم البحث للوصول لبقية المواد.</p>` : "");
     }
 
@@ -2569,6 +2702,14 @@
       p.price = Number(val) || 0;
       saveLocalState();
       updatePricingProgress();
+    }
+
+    function applyStock(id, val) {
+      const p = (storeState.products || []).find(x => x.id === id);
+      if (!p) return;
+      const v = String(val).trim();
+      p.stock = v === "" ? null : Math.max(0, Math.floor(Number(v)) || 0);
+      saveLocalState();
     }
 
     // ============ إدارة الطلبات في لوحة التحكم ============
@@ -2699,13 +2840,14 @@
               <span class="text-[11px] text-slate-400">${o.dateText || ''}</span>
             </div>
             <div class="text-xs font-bold text-slate-800">👤 ${o.name || ''} · 📱 ${o.phone || ''}</div>
-            <div class="text-[11px] text-slate-600">📍 ${o.address || ''}</div>
+            <div class="text-[11px] text-slate-600">📍 ${o.address || ''}${o.area ? ` · 🚚 ${o.area}` : ''}</div>
             ${o.note ? `<div class="text-[11px] text-slate-600">📝 ${o.note}</div>` : ''}
             <div class="text-[11px] bg-slate-50 rounded-lg p-2 space-y-0.5">${itemsHtml}</div>
             <div class="text-xs font-black text-slate-900">الإجمالي: ${o.total || ''}</div>
             <div class="flex flex-wrap gap-1.5 pt-1">
               <button onclick="forwardOrderWhatsApp('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">↪️ تحويل لواتساب</button>
               ${phoneDigits ? `<a href="https://wa.me/${phoneDigits}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold">📞 واتساب الزبون</a>` : ''}
+              ${phoneDigits ? `<button onclick="sendCustomerInvoice('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-100 text-indigo-700 text-[11px] font-bold">📄 فاتورة للزبون</button>` : ''}
               ${st !== "confirmed" ? `<button onclick="setOrderStatus('${o.id}','confirmed')" class="px-2.5 py-1.5 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-bold">تأكيد</button>` : ''}
               ${st !== "done" ? `<button onclick="setOrderStatus('${o.id}','done')" class="px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-bold">تم التسليم</button>` : ''}
               <button onclick="printInvoice('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">🖨️ فاتورة</button>
@@ -2718,6 +2860,23 @@
     function forwardOrderWhatsApp(id) {
       const o = adminOrders.find(x => x.id === id);
       if (o) openOrderWhatsApp(o);
+    }
+
+    function customerInvoiceText(o) {
+      const store = storeState.settings?.storeName || "متجرنا";
+      const itemsText = (o.items || []).map((it, i) =>
+        `${i + 1}. ${it.name}${it.option ? ` (${it.option})` : ''} × ${it.qty} = ${formatPrimaryAmount(it.price * it.qty)}`).join("\n");
+      return `🧾 *فاتورة طلبك من ${store}*\n\n` +
+        `مرحباً ${o.name || ''}، إليك تفاصيل طلبك:\n\n` +
+        `${itemsText}\n\n💰 *الإجمالي:* ${o.total || ''}\n📍 *التوصيل إلى:* ${o.address || ''}\n\nشكراً لطلبك 🌟`;
+    }
+
+    function sendCustomerInvoice(id) {
+      const o = adminOrders.find(x => x.id === id);
+      if (!o) return;
+      const phone = String(o.phone || "").replace(/[^0-9]/g, "");
+      if (!phone) { showToast("لا يوجد رقم للزبون"); return; }
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(customerInvoiceText(o))}`, "_blank");
     }
 
     async function setOrderStatus(id, status) {
@@ -3205,6 +3364,7 @@
       applyStoreUI();
       checkAdminRoute();
       syncFromFirebase(true);
+      setInterval(updateStoreOpenBanner, 60000);
     });
   </script>
 </body>
