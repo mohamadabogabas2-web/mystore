@@ -21,7 +21,7 @@
     .card-hover:hover { transform: translateY(-3px); box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.1); }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col pb-16">
 
   <!-- إشعار التحديث التلقائي -->
   <div id="updateBanner" class="hidden bg-emerald-600 text-white text-xs sm:text-sm py-2 px-4 text-center font-bold sticky top-0 z-50 shadow-md">
@@ -53,42 +53,12 @@
 
       <!-- أزرار الهيدر -->
       <div class="flex items-center gap-1.5 sm:gap-2">
-        <!-- زر تبديل عرض العملة -->
-        <button id="currencyToggleBtn" onclick="cycleCurrencyDisplayMode()" title="تبديل عرض العملة" class="px-2.5 sm:px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-extrabold flex items-center gap-1 transition">
-          <span>💱</span>
-          <span id="currencyModeLabel">$ + ل.س جديدة</span>
-        </button>
-
-        <!-- زر تحديث البيانات الفوري -->
-        <button onclick="forceManualSync()" title="تحديث المنتجات والأسعار" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition">
-          <span id="syncIcon">🔄</span>
-          <span class="hidden md:inline">تحديث</span>
-        </button>
-
-        <!-- زر التحميل المباشر للتطبيق -->
-        <button id="headerDownloadBtn" onclick="triggerDirectAppDownload()" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition">
-          <span>📲</span>
-          <span class="hidden sm:inline">تحميل مباشر</span>
-        </button>
-
         <!-- زر المفضلة -->
         <button onclick="toggleFavoritesFilter()" id="favFilterBtn" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 text-xs font-bold flex items-center gap-1 transition">
           <span>❤️</span>
           <span id="favCountBadge" class="bg-rose-500 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
         </button>
 
-        <!-- زر السلة -->
-        <button onclick="openCartModal()" class="relative px-3 sm:px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition">
-          <span>🛒</span>
-          <span class="hidden sm:inline">السلة</span>
-          <span id="cartCountBadge" class="bg-amber-400 text-slate-900 font-black text-xs px-2 py-0.5 rounded-full">0</span>
-        </button>
-
-        <!-- زر حساب الزبون / تسجيل الدخول (واضح على الجوال والحاسوب) -->
-        <button onclick="openCustomerAuthModal()" id="headerAuthBtn" class="px-3 sm:px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm transition active:scale-95 shrink-0">
-          <span id="headerAuthIcon">👤</span>
-          <span id="headerAuthLabel">تسجيل الدخول</span>
-        </button>
       </div>
     </div>
 
@@ -105,16 +75,13 @@
           <option value="price-desc">السعر: من الأعلى للأقل</option>
           <option value="featured">المنتجات المميزة</option>
         </select>
-        <button onclick="openCustomerOrdersModal()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-bold text-slate-700 whitespace-nowrap">
-          📦 طلباتي وتتبّعها
-        </button>
       </div>
     </div>
   </header>
 
   <!-- شريط تسجيل الدخول السريع للزبون (يظهر بوضوح قبل تسجيل الدخول ويتحول لبطاقة ترحيب بعد التأكيد) -->
   <section class="max-w-7xl mx-auto w-full px-3 sm:px-6 pt-3">
-    <div id="guestAuthPromptBar" onclick="openCustomerAuthModal()" class="cursor-pointer bg-amber-50 hover:bg-amber-100/80 border border-amber-300 rounded-2xl p-3 sm:px-5 flex items-center justify-between gap-3 shadow-sm transition">
+    <div id="guestAuthPromptBar" onclick="openAccountModal()" class="cursor-pointer bg-amber-50 hover:bg-amber-100/80 border border-amber-300 rounded-2xl p-3 sm:px-5 flex items-center justify-between gap-3 shadow-sm transition">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center text-lg font-black shrink-0 shadow-sm">
           📱
@@ -134,7 +101,7 @@
         <span>✅</span>
         <span>أهلاً بك، <span id="welcomeBarUserName" class="font-black"></span> (<span id="welcomeBarUserPhone" dir="ltr"></span>)</span>
       </div>
-      <button type="button" onclick="openCustomerAuthModal()" class="text-xs font-black text-emerald-700 hover:underline px-2 py-1 rounded-lg bg-white border border-emerald-200">
+      <button type="button" onclick="openAccountModal()" class="text-xs font-black text-emerald-700 hover:underline px-2 py-1 rounded-lg bg-white border border-emerald-200">
         حسابي
       </button>
     </div>
@@ -413,6 +380,42 @@
         <button onclick="closeCustomerOrdersModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold">✕</button>
       </div>
       <div id="customerOrdersList" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- صفحة حساب المستخدم -->
+  <div id="accountModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between p-4 border-b border-slate-100 sticky top-0 bg-white z-10">
+        <h3 class="font-black text-base text-slate-900">👤 حسابي</h3>
+        <button onclick="closeAccountModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold">✕</button>
+      </div>
+      <div class="p-4 space-y-4">
+        <div id="accountVerifiedInfo" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs font-bold text-emerald-900">
+          ✅ حساب مؤكد: <span id="accVerifiedName"></span> · <span id="accVerifiedPhone" dir="ltr"></span>
+        </div>
+        <div id="accountLoginPrompt" class="hidden">
+          <button onclick="closeAccountModal(); openCustomerAuthModal()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black">📱 سجّل دخولك برقم هاتفك</button>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="text-xs font-black text-slate-700">📋 معلوماتي للتوصيل (تتعبّى تلقائياً عند الطلب)</div>
+          <input id="accName" placeholder="الاسم الكامل" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <input id="accPhone" dir="ltr" placeholder="رقم الهاتف" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <input id="accAddress" placeholder="العنوان بالتفصيل (المدينة - الحي)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <select id="accArea" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white hidden"></select>
+          <input id="accNote" placeholder="ملاحظة افتراضية مع الطلب (اختياري)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <button onclick="saveCustomerProfile()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black">💾 حفظ معلوماتي</button>
+        </div>
+
+        <div class="border-t border-slate-100 pt-3 space-y-2">
+          <button onclick="closeAccountModal(); openCustomerOrdersModal()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-800"><span>📦 طلباتي وتتبّعها</span><span>←</span></button>
+          <button id="currencyToggleBtn" onclick="cycleCurrencyDisplayMode()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-xs font-bold text-amber-900"><span>💱 عرض العملة: <span id="currencyModeLabel">$</span></span><span>↻</span></button>
+          <button onclick="triggerDirectAppDownload()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-800"><span>📲 تحميل التطبيق</span><span>←</span></button>
+          <button onclick="forceManualSync()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700"><span><span id="syncIcon">🔄</span> تحديث المنتجات والأسعار</span><span>←</span></button>
+          <button id="accountLogoutBtn" onclick="logoutCustomerAccount(); closeAccountModal()" class="hidden w-full px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-xs font-black text-rose-700">🚪 تسجيل الخروج</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -893,7 +896,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.07.08";
+    const STORE_BUILD_VERSION = "2026.12.07.10";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -901,11 +904,13 @@
     const VERSION_KEY = "aj_store_build_ver";
     const CURRENCY_MODE_KEY = "aj_store_currency_mode";
     const CUSTOMER_AUTH_KEY = "aj_store_customer_auth_v1";
+    const CUSTOMER_PROFILE_KEY = "aj_store_customer_profile_v1";
 
     let storeState = null;
     let cart = [];
     let favorites = [];
     let customerAuth = null;
+    let customerProfile = null;
     let pendingOtpSession = null;
     let returnToCartAfterAuth = false;
     let selectedCategory = "الكل";
@@ -996,6 +1001,7 @@
       try { cart = JSON.parse(localStorage.getItem(CART_KEY) || "[]"); } catch (e) { cart = []; }
       try { favorites = JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); } catch (e) { favorites = []; }
       try { customerAuth = JSON.parse(localStorage.getItem(CUSTOMER_AUTH_KEY) || "null"); } catch (e) { customerAuth = null; }
+      try { customerProfile = JSON.parse(localStorage.getItem(CUSTOMER_PROFILE_KEY) || "null"); } catch (e) { customerProfile = null; }
     }
 
     function saveLocalState() {
@@ -1013,19 +1019,70 @@
       return Boolean(customerAuth && customerAuth.verified && customerAuth.phone);
     }
 
+    function openAccountModal() {
+      const verified = isCustomerVerified();
+      document.getElementById("accountVerifiedInfo").classList.toggle("hidden", !verified);
+      document.getElementById("accountLoginPrompt").classList.toggle("hidden", verified || !isOtpRequired());
+      document.getElementById("accountLogoutBtn").classList.toggle("hidden", !verified);
+      if (verified) {
+        document.getElementById("accVerifiedName").textContent = customerAuth.name || "";
+        document.getElementById("accVerifiedPhone").textContent = customerAuth.phone || "";
+      }
+      const prof = customerProfile || {};
+      document.getElementById("accName").value = (verified ? customerAuth.name : prof.name) || prof.name || "";
+      const phoneEl = document.getElementById("accPhone");
+      phoneEl.value = (verified ? customerAuth.phone : prof.phone) || prof.phone || "";
+      phoneEl.readOnly = verified;
+      phoneEl.classList.toggle("bg-slate-100", verified);
+      document.getElementById("accAddress").value = prof.address || "";
+      document.getElementById("accNote").value = prof.note || "";
+      populateAccountAreas(prof.area);
+      updateCurrencyToggleUI();
+      document.getElementById("accountModal").classList.remove("hidden");
+    }
+
+    function closeAccountModal() {
+      document.getElementById("accountModal").classList.add("hidden");
+    }
+
+    function populateAccountAreas(selected) {
+      const sel = document.getElementById("accArea");
+      if (!sel) return;
+      const areas = parseAreas(storeState.settings?.deliveryAreas);
+      if (!areas.length) { sel.classList.add("hidden"); sel.innerHTML = ""; return; }
+      sel.innerHTML = `<option value="">— اختر منطقتك —</option>` + areas.map(a => `<option value="${a.name}">🚚 ${a.name} — ${formatPrimaryAmount(a.fee)}</option>`).join("");
+      if (selected && areas.some(a => a.name === selected)) sel.value = selected;
+      sel.classList.remove("hidden");
+    }
+
+    function saveCustomerProfile() {
+      customerProfile = {
+        name: document.getElementById("accName").value.trim(),
+        phone: document.getElementById("accPhone").value.trim(),
+        address: document.getElementById("accAddress").value.trim(),
+        area: document.getElementById("accArea")?.value || "",
+        note: document.getElementById("accNote").value.trim()
+      };
+      localStorage.setItem(CUSTOMER_PROFILE_KEY, JSON.stringify(customerProfile));
+      if (isCustomerVerified() && customerProfile.name) {
+        customerAuth.name = customerProfile.name;
+        localStorage.setItem(CUSTOMER_AUTH_KEY, JSON.stringify(customerAuth));
+        updateCustomerAuthUI();
+      }
+      showToast("✅ تم حفظ معلوماتك");
+    }
+
     function updateCustomerAuthUI() {
       const label = document.getElementById("headerAuthLabel");
       const icon = document.getElementById("headerAuthIcon");
       const btn = document.getElementById("headerAuthBtn");
       const guestBar = document.getElementById("guestAuthPromptBar");
       const welcomeBar = document.getElementById("verifiedUserWelcomeBar");
-      if (!label || !btn) return;
-
       if (isCustomerVerified()) {
         const firstName = (customerAuth.name || "حسابي").split(" ")[0];
         if (icon) icon.textContent = "✅";
-        label.textContent = firstName;
-        btn.className = "px-3 sm:px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs sm:text-sm font-black flex items-center gap-1.5 transition active:scale-95 shrink-0";
+        if (label) label.textContent = firstName;
+        if (btn) btn.className = "px-3 sm:px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs sm:text-sm font-black flex items-center gap-1.5 transition active:scale-95 shrink-0";
         if (guestBar) guestBar.classList.add("hidden");
         if (welcomeBar) {
           welcomeBar.classList.remove("hidden");
@@ -1034,8 +1091,8 @@
         }
       } else {
         if (icon) icon.textContent = "👤";
-        label.textContent = "تسجيل الدخول";
-        btn.className = "px-3 sm:px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm transition active:scale-95 shrink-0";
+        if (label) label.textContent = "تسجيل الدخول";
+        if (btn) btn.className = "px-3 sm:px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-sm transition active:scale-95 shrink-0";
         if (guestBar) guestBar.classList.remove("hidden");
         if (welcomeBar) welcomeBar.classList.add("hidden");
       }
@@ -1130,6 +1187,8 @@
         verifiedAt: Date.now()
       };
       localStorage.setItem(CUSTOMER_AUTH_KEY, JSON.stringify(customerAuth));
+      customerProfile = Object.assign({}, customerProfile || {}, { name: customerAuth.name, phone: customerAuth.phone });
+      localStorage.setItem(CUSTOMER_PROFILE_KEY, JSON.stringify(customerProfile));
       pendingOtpSession = null;
 
       updateCustomerAuthUI();
@@ -1421,8 +1480,61 @@
 
     function updateBadges() {
       const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
-      document.getElementById("cartCountBadge").textContent = totalItems;
-      document.getElementById("favCountBadge").textContent = favorites.length;
+      const hb = document.getElementById("cartCountBadge");
+      if (hb) hb.textContent = totalItems;
+      const nb = document.getElementById("cartCountBadgeNav");
+      if (nb) { nb.textContent = totalItems; nb.classList.toggle("hidden", totalItems === 0); }
+      const fb = document.getElementById("favCountBadge");
+      if (fb) fb.textContent = favorites.length;
+    }
+
+    function setActiveNav(name) {
+      document.querySelectorAll("#bottomNav .nav-item").forEach(b => {
+        const on = b.getAttribute("data-nav") === name;
+        b.classList.toggle("text-slate-900", on);
+        b.classList.toggle("font-black", on);
+        b.classList.toggle("text-slate-500", !on);
+        b.classList.toggle("font-bold", !on);
+      });
+    }
+
+    function navHome() {
+      selectCategory("الكل");
+      showOnlyFavorites = false;
+      scrollToTop();
+      setActiveNav("home");
+    }
+
+    function scrollToProducts() {
+      const el = document.getElementById("categoriesBar");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function openCategoriesSheet() {
+      const cats = [...new Set((storeState.products || []).filter(isPublished).map(p => p.category).filter(Boolean))];
+      const list = document.getElementById("categoriesSheetList");
+      const allCount = (storeState.products || []).filter(isPublished).length;
+      let html = `<button onclick="selectCategoryFromSheet('الكل')" class="col-span-2 flex items-center justify-between gap-2 px-3 py-3 rounded-xl border border-slate-900 bg-slate-900 text-white text-xs font-black"><span>🛍️ كل المنتجات</span><span class="text-[10px] opacity-70">${allCount}</span></button>`;
+      html += cats.map(c => {
+        const st = (typeof catStyle === "function") ? catStyle(c) : ["#64748b", "🛒"];
+        const cnt = (storeState.products || []).filter(p => isPublished(p) && p.category === c).length;
+        const safe = c.replace(/'/g, "\\'");
+        return `<button onclick="selectCategoryFromSheet('${safe}')" class="flex items-center justify-between gap-2 px-3 py-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-800"><span>${st[1]} ${c}</span><span class="text-[10px] text-slate-400">${cnt}</span></button>`;
+      }).join("");
+      list.innerHTML = html;
+      document.getElementById("categoriesSheet").classList.remove("hidden");
+      setActiveNav("cats");
+    }
+
+    function closeCategoriesSheet() {
+      document.getElementById("categoriesSheet").classList.add("hidden");
+    }
+
+    function selectCategoryFromSheet(cat) {
+      selectCategory(cat);
+      closeCategoriesSheet();
+      scrollToProducts();
+      setActiveNav("home");
     }
 
     function renderCategories() {
@@ -1900,6 +2012,17 @@
           fieldsWrapper.classList.remove("hidden");
         }
       }
+
+      // تعبئة تلقائية من معلومات الحساب المحفوظة
+      const prof = customerProfile || {};
+      if (!custNameInput.value && prof.name) custNameInput.value = prof.name;
+      if (!custPhoneInput.value && prof.phone && !isCustomerVerified()) custPhoneInput.value = prof.phone;
+      const addrEl = document.getElementById("custAddress");
+      if (addrEl && !addrEl.value && prof.address) addrEl.value = prof.address;
+      const noteEl = document.getElementById("custNote");
+      if (noteEl && !noteEl.value && prof.note) noteEl.value = prof.note;
+      const areaSel = document.getElementById("custArea");
+      if (areaSel && prof.area && [...areaSel.options].some(o => o.value === prof.area)) areaSel.value = prof.area;
 
       if (cart.length === 0) {
         listEl.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm font-bold">السلة فارغة حالياً 🛒</div>`;
@@ -3367,5 +3490,35 @@
       setInterval(updateStoreOpenBanner, 60000);
     });
   </script>
+
+  <!-- شريط التنقل السفلي -->
+  <nav id="bottomNav" class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200" style="box-shadow:0 -2px 12px rgba(0,0,0,0.06)">
+    <div class="max-w-7xl mx-auto grid grid-cols-4">
+      <button onclick="navHome()" data-nav="home" class="nav-item flex flex-col items-center gap-0.5 py-2 text-[11px] text-slate-900 font-black transition">
+        <span class="text-xl leading-none">🏠</span><span>الرئيسية</span>
+      </button>
+      <button onclick="openCategoriesSheet()" data-nav="cats" class="nav-item flex flex-col items-center gap-0.5 py-2 text-[11px] text-slate-500 font-bold transition">
+        <span class="text-xl leading-none">🗂️</span><span>التصنيفات</span>
+      </button>
+      <button onclick="openAccountModal(); setActiveNav('account')" data-nav="account" class="nav-item flex flex-col items-center gap-0.5 py-2 text-[11px] text-slate-500 font-bold transition">
+        <span class="text-xl leading-none">👤</span><span>حسابي</span>
+      </button>
+      <button onclick="openCartModal(); setActiveNav('cart')" data-nav="cart" class="nav-item relative flex flex-col items-center gap-0.5 py-2 text-[11px] text-slate-500 font-bold transition">
+        <span class="text-xl leading-none">🛒</span><span>السلة</span>
+        <span id="cartCountBadgeNav" class="hidden absolute top-0.5 right-1/2 -mr-5 bg-amber-400 text-slate-900 font-black text-[9px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- قائمة التصنيفات (ورقة سفلية) -->
+  <div id="categoriesSheet" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center" onclick="if(event.target===this)closeCategoriesSheet()">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md max-h-[75vh] overflow-y-auto p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-black text-base text-slate-900">🗂️ التصنيفات</h3>
+        <button onclick="closeCategoriesSheet()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold">✕</button>
+      </div>
+      <div id="categoriesSheetList" class="grid grid-cols-2 gap-2"></div>
+    </div>
+  </div>
 </body>
 </html>
