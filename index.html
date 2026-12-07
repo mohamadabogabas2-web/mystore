@@ -896,7 +896,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.07.10";
+    const STORE_BUILD_VERSION = "2026.12.07.11";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -918,6 +918,10 @@
     let activeCoupon = null;
     let selectedModalOption = "";
     let lastCartSubtotal = 0;
+    let lastCartShipping = 0;
+    let lastCartDiscount = 0;
+    let lastCartTotal = 0;
+    let lastCartCouponCode = "";
     let modalQty = 1;
     let modalMaxQty = null;
 
@@ -2091,6 +2095,10 @@
       }
 
       const total = Math.max(0, subtotal - discount + shipping);
+      lastCartShipping = shipping;
+      lastCartDiscount = discount;
+      lastCartTotal = total;
+      lastCartCouponCode = (activeCoupon && discount > 0) ? activeCoupon.code : "";
       document.getElementById("cartSubtotal").textContent = formatPrimaryAmount(subtotal);
       document.getElementById("cartShipping").textContent = formatPrimaryAmount(shipping);
       document.getElementById("cartTotal").textContent = formatPrimaryAmount(total);
@@ -2231,19 +2239,40 @@
         return { id: item.id, name: p.name || "", option: item.option || "", qty: item.qty, price: Number(p.price) || 0, barcode: p.barcode || "" };
       });
       const totalPrimary = document.getElementById("cartTotal").textContent;
-      const totalText = isSecondaryActive()
+      const sec = isSecondaryActive();
+      const fmt = (n) => sec ? `${formatPrimaryAmount(n)} (${formatSecondaryAmount(n)})` : formatPrimaryAmount(n);
+      const totalText = sec
         ? `${totalPrimary} (${document.getElementById("cartTotalSecondary").textContent})`
         : totalPrimary;
+      const areaName = document.getElementById("custArea")?.value || "";
+      const cost = {
+        subtotal: fmt(lastCartSubtotal),
+        shipping: lastCartShipping > 0 ? fmt(lastCartShipping) : "مجاني",
+        shippingArea: areaName,
+        discount: lastCartDiscount > 0 ? fmt(lastCartDiscount) : "",
+        coupon: lastCartCouponCode || "",
+        total: totalText
+      };
       return {
         createdAt: Date.now(),
         dateText: new Date().toLocaleString("ar-EG"),
         name, phone, address, note,
-        area: document.getElementById("custArea")?.value || "",
+        area: areaName,
         items,
+        cost,
         total: totalText,
         status: "new",
         store: storeState.settings?.storeName || "المتجر"
       };
+    }
+
+    function orderCostLines(o) {
+      if (!o.cost) return `💰 *الإجمالي:* ${o.total || ''}`;
+      let s = `💵 المجموع الفرعي: ${o.cost.subtotal}`;
+      if (o.cost.discount) s += `\n🏷️ الخصم${o.cost.coupon ? ` (${o.cost.coupon})` : ''}: -${o.cost.discount}`;
+      s += `\n🚚 التوصيل${o.cost.shippingArea ? ` (${o.cost.shippingArea})` : ''}: ${o.cost.shipping}`;
+      s += `\n💰 *الإجمالي: ${o.cost.total}*`;
+      return s;
     }
 
     function orderWhatsAppText(o) {
@@ -2252,7 +2281,7 @@
       return `🛍️ *طلب من ${o.store || 'المتجر'}*\n\n` +
         `👤 *الاسم:* ${o.name}\n📱 *الهاتف:* ${o.phone}\n📍 *العنوان:* ${o.address}\n` +
         (o.note ? `📝 *ملاحظة:* ${o.note}\n` : '') +
-        `\n📦 *المنتجات:*\n${itemsText}\n\n💰 *الإجمالي:* ${o.total}`;
+        `\n📦 *المنتجات:*\n${itemsText}\n\n${orderCostLines(o)}`;
     }
 
     function openOrderWhatsApp(o) {
@@ -2909,7 +2938,8 @@
       <body><h1>🛍️ ${store}</h1><div class="info">
       <b>التاريخ:</b> ${o.dateText || ""}<br><b>الزبون:</b> ${o.name || ""}<br><b>الهاتف:</b> ${o.phone || ""}<br><b>العنوان:</b> ${o.address || ""}${o.note ? `<br><b>ملاحظة:</b> ${o.note}` : ""}</div>
       <table><thead><tr><th>#</th><th>المنتج</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>${rows}</tbody></table>
-      <div class="tot">الإجمالي النهائي: ${o.total || ""}</div>
+      ${o.cost ? `<div style="margin-top:10px;font-size:13px;line-height:2;text-align:left">المجموع الفرعي: ${o.cost.subtotal}<br>${o.cost.discount ? `الخصم${o.cost.coupon ? ` (${o.cost.coupon})` : ""}: -${o.cost.discount}<br>` : ""}التوصيل${o.cost.shippingArea ? ` (${o.cost.shippingArea})` : ""}: ${o.cost.shipping}</div>` : ""}
+      <div class="tot">الإجمالي النهائي: ${o.cost ? o.cost.total : (o.total || "")}</div>
       </body></html>`;
       const w = window.open("", "_blank");
       if (w) { w.document.write(html); w.document.close(); w.focus(); setTimeout(() => { try { w.print(); } catch (e) {} }, 400); }
@@ -2966,7 +2996,14 @@
             <div class="text-[11px] text-slate-600">📍 ${o.address || ''}${o.area ? ` · 🚚 ${o.area}` : ''}</div>
             ${o.note ? `<div class="text-[11px] text-slate-600">📝 ${o.note}</div>` : ''}
             <div class="text-[11px] bg-slate-50 rounded-lg p-2 space-y-0.5">${itemsHtml}</div>
-            <div class="text-xs font-black text-slate-900">الإجمالي: ${o.total || ''}</div>
+            <div class="text-[11px] text-slate-600 border-t border-slate-100 pt-1.5 mt-1 space-y-0.5">
+              ${o.cost ? `
+                <div class="flex justify-between"><span>المجموع الفرعي</span><span>${o.cost.subtotal}</span></div>
+                ${o.cost.discount ? `<div class="flex justify-between text-rose-600"><span>الخصم${o.cost.coupon ? ` (${o.cost.coupon})` : ''}</span><span>-${o.cost.discount}</span></div>` : ''}
+                <div class="flex justify-between"><span>التوصيل${o.cost.shippingArea ? ` (${o.cost.shippingArea})` : ''}</span><span>${o.cost.shipping}</span></div>
+              ` : ''}
+              <div class="flex justify-between font-black text-slate-900 text-xs pt-0.5"><span>الإجمالي</span><span>${o.cost ? o.cost.total : (o.total || '')}</span></div>
+            </div>
             <div class="flex flex-wrap gap-1.5 pt-1">
               <button onclick="forwardOrderWhatsApp('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">↪️ تحويل لواتساب</button>
               ${phoneDigits ? `<a href="https://wa.me/${phoneDigits}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold">📞 واتساب الزبون</a>` : ''}
@@ -2991,7 +3028,7 @@
         `${i + 1}. ${it.name}${it.option ? ` (${it.option})` : ''} × ${it.qty} = ${formatPrimaryAmount(it.price * it.qty)}`).join("\n");
       return `🧾 *فاتورة طلبك من ${store}*\n\n` +
         `مرحباً ${o.name || ''}، إليك تفاصيل طلبك:\n\n` +
-        `${itemsText}\n\n💰 *الإجمالي:* ${o.total || ''}\n📍 *التوصيل إلى:* ${o.address || ''}\n\nشكراً لطلبك 🌟`;
+        `${itemsText}\n\n${orderCostLines(o)}\n\n📍 *التوصيل إلى:* ${o.address || ''}${o.area ? ` (${o.area})` : ''}\n\nشكراً لطلبك 🌟`;
     }
 
     function sendCustomerInvoice(id) {
