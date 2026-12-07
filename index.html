@@ -14,11 +14,27 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     * { font-family: 'Cairo', sans-serif; box-sizing: border-box; }
-    body { background-color: #f8fafc; color: #0f172a; margin: 0; padding: 0; overflow-x: hidden; }
+    body {
+      color: #0f172a; margin: 0; padding: 0; overflow-x: hidden;
+      background: linear-gradient(180deg, #ecfdf5 0%, #f0fdfa 20%, #f8fafc 50%, #f8fafc 100%);
+      background-attachment: fixed;
+    }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease; }
-    .card-hover:hover { transform: translateY(-3px); box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.1); }
+    .card-hover { transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
+    .card-hover:hover { transform: translateY(-4px); box-shadow: 0 16px 32px -12px rgba(5, 150, 105, .30); border-color: rgba(16, 185, 129, .45) !important; }
+    /* Hero حيوي بتدرّج أخضر/تركوازي */
+    .hero-vivid { background: linear-gradient(120deg, #059669 0%, #0d9488 48%, #10b981 100%); position: relative; overflow: hidden; }
+    .hero-vivid::after { content: ""; position: absolute; top: -45%; left: -8%; width: 55%; height: 190%; background: radial-gradient(circle, rgba(253, 224, 71, .20), transparent 62%); transform: rotate(18deg); pointer-events: none; }
+    .hero-vivid > * { position: relative; z-index: 1; }
+    /* أزرار بتدرّج لوني */
+    .btn-grad { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+    .btn-grad:hover { background: linear-gradient(135deg, #059669, #047857); }
+    /* زر التصنيف الفعّال */
+    .cat-active { background: linear-gradient(135deg, #059669, #0d9488); color: #fff; box-shadow: 0 6px 16px -6px rgba(5, 150, 105, .55); }
+    /* ظهور ناعم للكروت */
+    @keyframes popIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .pop-in { animation: popIn .35s ease both; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col pb-16">
@@ -109,13 +125,13 @@
 
   <!-- البانر الترحيبي + شريط التحميل المباشر -->
   <section class="max-w-7xl mx-auto w-full px-3 sm:px-6 pt-4">
-    <div class="bg-gradient-to-l from-slate-900 via-slate-800 to-slate-900 rounded-2xl p-5 sm:p-7 text-white shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div class="hero-vivid rounded-2xl p-5 sm:p-7 text-white shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
       <div class="space-y-1.5">
         <span class="inline-block bg-amber-400/20 text-amber-300 border border-amber-400/30 text-xs font-bold px-3 py-1 rounded-full">
           تسوق بسهولة واطلب عبر واتساب مباشرة
         </span>
         <h2 id="heroTitle" class="text-xl sm:text-3xl font-black leading-snug">أفضل المنتجات بأفضل الأسعار</h2>
-        <p id="heroSubtitle" class="text-slate-300 text-xs sm:text-sm max-w-xl">
+        <p id="heroSubtitle" class="text-emerald-50 text-xs sm:text-sm max-w-xl">
           تصفح تشكيلتنا المتجددة يومياً، أضف منتجاتك إلى السلة، وأرسل طلبك بضغطة زر واحدة.
         </p>
         <div id="exchangeRateBanner" class="inline-flex items-center gap-1.5 bg-white/10 text-amber-300 text-[11px] font-bold px-2.5 py-1 rounded-lg mt-1">
@@ -124,7 +140,7 @@
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-        <button onclick="triggerDirectAppDownload()" class="flex-1 md:flex-none justify-center px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow transition">
+        <button onclick="triggerDirectAppDownload()" class="flex-1 md:flex-none justify-center px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-lg transition">
           <span>⬇️</span>
           <span>تحميل التطبيق مباشرة</span>
           <span id="platformBadge" class="bg-black/25 text-[10px] px-2 py-0.5 rounded-md">APK</span>
@@ -147,7 +163,7 @@
   <main class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-5 flex-1">
     <div class="flex items-center justify-between mb-3">
       <h3 id="productsSectionTitle" class="font-extrabold text-base sm:text-lg text-slate-800">جميع المنتجات</h3>
-      <span id="productsCountLabel" class="text-xs font-bold text-slate-500 bg-slate-200/70 px-2.5 py-1 rounded-lg">0 منتج</span>
+      <span id="productsCountLabel" class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-lg">0 منتج</span>
     </div>
 
     <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
@@ -157,7 +173,7 @@
     <div id="emptyProductsState" class="hidden text-center py-16 bg-white rounded-2xl border border-slate-200 mt-4">
       <div class="text-4xl mb-2">🛍️</div>
       <p class="font-bold text-slate-700">لا توجد منتجات مطابقة لبحثك حالياً</p>
-      <button onclick="resetFilters()" class="mt-3 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">عرض كل المنتجات</button>
+      <button onclick="resetFilters()" class="mt-3 px-4 py-2 rounded-xl btn-grad text-xs font-bold">عرض كل المنتجات</button>
     </div>
   </main>
 
@@ -896,7 +912,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.07.11";
+    const STORE_BUILD_VERSION = "2026.12.08.01";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -1546,7 +1562,7 @@
       const bar = document.getElementById("categoriesBar");
       bar.innerHTML = cats.map(cat => {
         const active = selectedCategory === cat && !showOnlyFavorites;
-        return `<button onclick="selectCategory('${cat}')" class="px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${active ? 'bg-slate-900 text-white shadow' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'}">${cat}</button>`;
+        return `<button onclick="selectCategory('${cat}')" class="px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${active ? 'cat-active' : 'bg-white text-slate-700 border border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200'}">${cat}</button>`;
       }).join("");
     }
 
@@ -1726,7 +1742,7 @@
         const imgUrl = productImage(p);
         const soldOut = isOutOfStock(p);
         return `
-          <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden flex flex-col card-hover ${soldOut ? 'opacity-70' : ''}">
+          <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden flex flex-col card-hover pop-in ${soldOut ? 'opacity-70' : ''}">
             <div class="relative cursor-pointer" onclick="openProductModal('${p.id}')">
               <img src="${imgUrl}" alt="${p.name}" loading="lazy" class="w-full h-40 sm:h-48 object-cover bg-slate-100 ${soldOut ? 'grayscale' : ''}" />
               ${soldOut ? '<span class="absolute bottom-2.5 right-2.5 bg-rose-600 text-white text-[11px] font-black px-2.5 py-0.5 rounded-full shadow">نفدت الكمية</span>' : ''}
@@ -1746,7 +1762,7 @@
                 ${renderDualPriceHTML(p.price, p.oldPrice)}
                 ${soldOut
                   ? '<button disabled class="px-3 py-2 rounded-xl bg-slate-200 text-slate-500 text-xs font-extrabold shrink-0 cursor-not-allowed">نفدت</button>'
-                  : `<button onclick="quickAddToCart('${p.id}')" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition shrink-0">
+                  : `<button onclick="quickAddToCart('${p.id}')" class="px-3 py-2 rounded-xl btn-grad text-xs font-extrabold transition shrink-0 shadow-sm">
                   + للسلة
                 </button>`}
               </div>
