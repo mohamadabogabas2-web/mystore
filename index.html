@@ -974,7 +974,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.08.08";
+    const STORE_BUILD_VERSION = "2026.12.08.09";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -2621,25 +2621,45 @@
       chatPollTimer = setInterval(loadChat, 7000);
     }
 
-    // معرّف إشعارات الزبون من تطبيق Median/OneSignal (يعمل فقط داخل التطبيق)
+    // ===== معرّف إشعارات الزبون من تطبيق Median/OneSignal (يعمل فقط داخل التطبيق) =====
+    const PUSH_ID_KEY = "aj_push_id";
+    function cachedPushId() { return localStorage.getItem(PUSH_ID_KEY) || ""; }
+
+    // تنادى تلقائياً من تطبيق Median عند كل تحميل صفحة (الطريقة الأضمن)
+    function median_onesignal_info(info) {
+      try {
+        if (info && info.oneSignalUserId) {
+          localStorage.setItem(PUSH_ID_KEY, info.oneSignalUserId);
+          persistPushId(info.oneSignalUserId);
+        }
+      } catch (e) {}
+    }
+
     async function getPushSubId() {
       try {
         if (window.median && median.onesignal && typeof median.onesignal.onesignalInfo === "function") {
           const info = await median.onesignal.onesignalInfo();
-          if (info && info.oneSignalSubscribed && info.oneSignalUserId) return info.oneSignalUserId;
+          if (info && info.oneSignalUserId) {
+            localStorage.setItem(PUSH_ID_KEY, info.oneSignalUserId);
+            return info.oneSignalUserId;
+          }
         }
       } catch (e) {}
-      return null;
+      return cachedPushId() || null;
     }
 
-    // يحفظ معرّف الإشعارات في محادثة الزبون ليصله إشعار عند الرد
-    async function saveMyPushId() {
+    // يحفظ معرّف الإشعار في محادثة الزبون الحالية
+    function persistPushId(pushId) {
       const base = chatBase(), cid = getChatId();
-      if (!base || !cid) return;
-      const pushId = await getPushSubId();
-      if (pushId) {
-        fetch(`${base}/chats/${cid}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pushId }) }).catch(() => {});
-      }
+      if (!base || !cid || !pushId) return;
+      fetch(`${base}/chats/${cid}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pushId }) }).catch(() => {});
+    }
+
+    async function saveMyPushId() {
+      const id = await getPushSubId();
+      if (id) persistPushId(id);
+      // إعادة محاولة بعد ثوانٍ (قد لا يكون المعرّف جاهزاً فور فتح التطبيق)
+      setTimeout(async () => { const id2 = await getPushSubId(); if (id2) persistPushId(id2); }, 4000);
     }
 
     function closeChat() {
