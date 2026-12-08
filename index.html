@@ -191,10 +191,11 @@
     </div>
   </footer>
 
-  <!-- زر التواصل العائم (داخل التطبيق) -->
-  <button id="floatingContactBtn" onclick="openContactModal()" title="تواصل معنا" class="fixed bottom-20 left-4 z-30 px-4 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-xl flex items-center gap-2 transition transform hover:scale-105">
+  <!-- زر التواصل العائم (محادثة داخل التطبيق) -->
+  <button id="floatingContactBtn" onclick="openChat()" title="تواصل معنا" class="fixed bottom-20 left-4 z-30 px-4 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-xl flex items-center gap-2 transition transform hover:scale-105">
     <span class="text-lg leading-none">💬</span>
     <span>تواصل معنا</span>
+    <span id="chatUnreadDot" class="hidden absolute -top-1 -right-1 w-3.5 h-3.5 bg-rose-500 border-2 border-white rounded-full"></span>
   </button>
 
   <!-- نافذة تفاصيل المنتج -->
@@ -211,29 +212,43 @@
     </div>
   </div>
 
-  <!-- نافذة التواصل داخل التطبيق -->
-  <div id="contactModal" class="hidden fixed inset-0 z-[66] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="font-black text-lg text-slate-900">💬 تواصل معنا</h3>
-        <button onclick="closeContactModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-black">✕</button>
+  <!-- نافذة المحادثة داخل التطبيق (شات ثنائي) -->
+  <div id="chatModal" class="hidden fixed inset-0 z-[66] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-3">
+    <div class="bg-white w-full sm:max-w-sm sm:rounded-2xl rounded-t-2xl shadow-2xl flex flex-col overflow-hidden" style="height:85vh;max-height:600px">
+      <div class="flex items-center justify-between p-4 bg-emerald-600 text-white">
+        <div>
+          <h3 class="font-black text-base">💬 محادثة مع المتجر</h3>
+          <p class="text-[11px] text-emerald-100">اكتب استفسارك وسيصلك الرد هنا</p>
+        </div>
+        <button onclick="closeChat()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-black">✕</button>
       </div>
-      <p class="text-xs text-slate-500">اكتب رسالتك أو استفسارك وسنتواصل معك في أقرب وقت.</p>
-      <input id="contactName" type="text" placeholder="الاسم" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-      <input id="contactPhone" type="tel" dir="ltr" placeholder="رقم الهاتف (ليتم الرد عليك)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-      <textarea id="contactMessage" rows="4" placeholder="رسالتك..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm resize-none"></textarea>
-      <p id="contactMsgError" class="hidden text-xs font-bold text-rose-600"></p>
-      <button id="contactSendBtn" onclick="submitContactMessage()" class="w-full py-3 rounded-xl btn-grad font-black text-sm shadow-lg">📨 إرسال الرسالة</button>
+      <div id="chatThread" class="flex-1 overflow-y-auto p-3 space-y-2 bg-slate-50"></div>
+      <div id="chatInfoRow" class="px-3 pt-2 grid grid-cols-2 gap-2">
+        <input id="chatName" type="text" placeholder="اسمك" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+        <input id="chatPhone" type="tel" dir="ltr" placeholder="رقم هاتفك" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+      </div>
+      <div class="p-3 flex items-end gap-2 border-t border-slate-200">
+        <textarea id="chatInput" rows="1" placeholder="اكتب رسالتك..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm resize-none" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChatMessage();}"></textarea>
+        <button id="chatSendBtn" onclick="sendChatMessage()" class="w-11 h-11 shrink-0 rounded-full btn-grad text-white font-black text-lg flex items-center justify-center shadow">➤</button>
+      </div>
     </div>
   </div>
 
-  <!-- نافذة تأكيد إرسال الرسالة -->
-  <div id="contactSuccessModal" class="hidden fixed inset-0 z-[67] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
-    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-6 space-y-4 text-center">
-      <div class="text-5xl">✅</div>
-      <h3 class="font-black text-lg text-slate-900">وصلتنا رسالتك!</h3>
-      <p class="text-sm text-slate-600 leading-relaxed">شكراً لتواصلك معنا، سنردّ عليك في أقرب وقت ممكن 🌟</p>
-      <button onclick="closeContactSuccess()" class="w-full py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm">إغلاق</button>
+  <!-- نافذة المحادثة في لوحة التحكم (ردّ المتجر على الزبون) -->
+  <div id="adminChatModal" class="hidden fixed inset-0 z-[75] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-3">
+    <div class="bg-white w-full sm:max-w-md sm:rounded-2xl rounded-t-2xl shadow-2xl flex flex-col overflow-hidden" style="height:85vh;max-height:620px">
+      <div class="flex items-center justify-between p-4 bg-slate-900 text-white">
+        <div>
+          <h3 id="adminChatName" class="font-black text-sm">الزبون</h3>
+          <a id="adminChatPhone" target="_blank" class="text-[11px] text-emerald-300 hover:underline"></a>
+        </div>
+        <button onclick="closeAdminChat()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-black">✕</button>
+      </div>
+      <div id="adminChatThread" class="flex-1 overflow-y-auto p-3 space-y-2 bg-slate-50"></div>
+      <div class="p-3 flex items-end gap-2 border-t border-slate-200">
+        <textarea id="adminChatInput" rows="1" placeholder="اكتب ردّك للزبون..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm resize-none" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAdminReply();}"></textarea>
+        <button onclick="sendAdminReply()" class="w-11 h-11 shrink-0 rounded-full btn-grad text-white font-black text-lg flex items-center justify-center shadow">➤</button>
+      </div>
     </div>
   </div>
 
@@ -683,15 +698,15 @@
         <div id="adminOrdersList" class="space-y-3"></div>
       </div>
 
-      <!-- محتوى تبويب الرسائل -->
+      <!-- محتوى تبويب المحادثات -->
       <div id="adminTabMessages" class="hidden p-4 sm:p-6 space-y-4">
         <div class="flex items-center justify-between gap-2">
-          <h3 class="font-black text-sm text-slate-800">📨 رسائل الزبائن</h3>
+          <h3 class="font-black text-sm text-slate-800">📨 محادثات الزبائن</h3>
           <button type="button" onclick="loadAdminMessages()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">🔄 تحديث</button>
         </div>
         <p id="adminMessagesMsg" class="text-xs font-bold text-slate-500"></p>
         <input type="search" id="adminMessageSearch" oninput="renderAdminMessages()" placeholder="🔍 بحث باسم الزبون أو رقمه..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
-        <div id="adminMessagesList" class="space-y-3"></div>
+        <div id="adminMessagesList" class="space-y-2"></div>
       </div>
 
       <div id="adminTabBayan" class="hidden p-4 sm:p-6 space-y-4">
@@ -953,7 +968,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.08.03";
+    const STORE_BUILD_VERSION = "2026.12.08.04";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -2569,62 +2584,114 @@
         .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
 
-    // التواصل صار داخل التطبيق (نافذة رسالة) بدل فتح واتساب
-    function contactStoreWhatsApp() { openContactModal(); }
+    // ===================== محادثة داخل التطبيق (جهة الزبون) =====================
+    const CHAT_ID_KEY = "aj_store_chat_id_v1";
+    let chatPollTimer = null;
 
-    function openContactModal() {
+    function chatBase() { return (storeState.settings?.firebaseUrl || "").replace(/\/+$/, ""); }
+    function getChatId() { return localStorage.getItem(CHAT_ID_KEY) || ""; }
+    function ensureChatId() {
+      let id = getChatId();
+      if (!id) { id = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); localStorage.setItem(CHAT_ID_KEY, id); }
+      return id;
+    }
+
+    // أسماء بديلة للتوافق مع أي استدعاء قديم
+    function contactStoreWhatsApp() { openChat(); }
+    function openContactModal() { openChat(); }
+
+    function openChat() {
       const p = customerProfile || {};
       const auth = (typeof customerAuth !== "undefined" && customerAuth) ? customerAuth : {};
-      document.getElementById("contactName").value = p.name || auth.name || "";
-      document.getElementById("contactPhone").value = p.phone || auth.phone || "";
-      document.getElementById("contactMessage").value = "";
-      const err = document.getElementById("contactMsgError");
-      if (err) err.classList.add("hidden");
-      document.getElementById("contactModal").classList.remove("hidden");
+      document.getElementById("chatName").value = p.name || auth.name || "";
+      document.getElementById("chatPhone").value = p.phone || auth.phone || "";
+      document.getElementById("chatThread").innerHTML = `<p class="text-center text-xs text-slate-400 py-6">👋 أهلاً بك! اكتب رسالتك وسيصلك الرد هنا.</p>`;
+      document.getElementById("chatModal").classList.remove("hidden");
+      loadChat();
+      if (chatPollTimer) clearInterval(chatPollTimer);
+      chatPollTimer = setInterval(loadChat, 7000);
     }
 
-    function closeContactModal() {
-      document.getElementById("contactModal").classList.add("hidden");
+    function closeChat() {
+      document.getElementById("chatModal").classList.add("hidden");
+      if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
     }
 
-    function closeContactSuccess() {
-      document.getElementById("contactSuccessModal").classList.add("hidden");
+    function updateChatInfoRow(show) {
+      const row = document.getElementById("chatInfoRow");
+      if (row) row.classList.toggle("hidden", !show);
     }
 
-    async function submitContactMessage() {
-      const name = document.getElementById("contactName").value.trim();
-      const phone = document.getElementById("contactPhone").value.trim();
-      const text = document.getElementById("contactMessage").value.trim();
-      const err = document.getElementById("contactMsgError");
-      if (!text) { err.textContent = "⚠️ اكتب رسالتك أولاً"; err.classList.remove("hidden"); return; }
-      const btn = document.getElementById("contactSendBtn");
-      const oldLabel = btn.textContent;
-      btn.disabled = true; btn.textContent = "⏳ جارِ الإرسال...";
-      const msg = {
-        name, phone, text,
-        createdAt: Date.now(),
-        dateText: new Date().toLocaleString("ar-EG"),
-        status: "new",
-        store: storeState.settings?.storeName || "المتجر"
-      };
-      const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
-      let saved = false;
-      if (fbUrl) {
-        try {
-          const res = await fetch(`${fbUrl}/messages.json`, {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(msg)
-          });
-          saved = res.ok;
-        } catch (e) { saved = false; }
-      }
-      sendTelegramMessage(msg);
-      btn.disabled = false; btn.textContent = oldLabel;
-      closeContactModal();
-      if (fbUrl) {
-        document.getElementById("contactSuccessModal").classList.remove("hidden");
-      } else {
-        showToast("✅ تم إرسال رسالتك");
-      }
+    function renderChatThread(messagesObj) {
+      const el = document.getElementById("chatThread");
+      const arr = Object.values(messagesObj || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      if (!arr.length) { el.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">👋 أهلاً بك! اكتب رسالتك وسيصلك الرد هنا.</p>`; return; }
+      el.innerHTML = arr.map(m => {
+        const mine = m.from === "customer";
+        return `<div class="flex ${mine ? 'justify-start' : 'justify-end'}">
+          <div class="${mine ? 'bg-white border border-slate-200 text-slate-800' : 'bg-emerald-600 text-white'} max-w-[80%] rounded-2xl px-3 py-2 text-[13px] whitespace-pre-wrap shadow-sm">${escapeHtml(m.text || '')}</div>
+        </div>`;
+      }).join("");
+      el.scrollTop = el.scrollHeight;
+    }
+
+    async function loadChat() {
+      const cid = getChatId(), base = chatBase();
+      if (!cid || !base) { updateChatInfoRow(true); return; }
+      try {
+        const r = await fetch(`${base}/chats/${cid}.json`);
+        if (!r.ok) return;
+        const data = await r.json();
+        if (!data) { updateChatInfoRow(true); return; }
+        renderChatThread(data.messages || {});
+        updateChatInfoRow(false);
+        if (data.customerUnread) {
+          fetch(`${base}/chats/${cid}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customerUnread: false }) }).catch(() => {});
+        }
+        setChatUnreadDot(false);
+      } catch (e) {}
+    }
+
+    async function sendChatMessage() {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const base = chatBase();
+      if (!base) { showToast("⚠️ خدمة المحادثة غير متاحة حالياً"); return; }
+      const cid = ensureChatId();
+      const name = document.getElementById("chatName").value.trim() || (customerProfile?.name) || "";
+      const phone = document.getElementById("chatPhone").value.trim() || (customerProfile?.phone) || "";
+      input.value = "";
+      const ts = Date.now();
+      try {
+        await fetch(`${base}/chats/${cid}.json`, {
+          method: "PATCH", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, phone, lastText: text, lastAt: ts, storeUnread: true, customerUnread: false })
+        });
+        await fetch(`${base}/chats/${cid}/messages.json`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ from: "customer", text, ts })
+        });
+      } catch (e) { showToast("⚠️ تعذّر إرسال الرسالة، تحقق من الإنترنت"); return; }
+      sendTelegramMessage({ name, phone, text });
+      updateChatInfoRow(false);
+      loadChat();
+    }
+
+    function setChatUnreadDot(show) {
+      const d = document.getElementById("chatUnreadDot");
+      if (d) d.classList.toggle("hidden", !show);
+    }
+
+    async function checkChatUnread() {
+      const cid = getChatId(), base = chatBase();
+      if (!cid || !base) return;
+      try {
+        const r = await fetch(`${base}/chats/${cid}.json`);
+        if (!r.ok) return;
+        const d = await r.json();
+        setChatUnreadDot(!!(d && d.customerUnread));
+      } catch (e) {}
     }
 
     async function sendTelegramMessage(m) {
@@ -3027,79 +3094,122 @@
       if (n > 0) { b.textContent = n; b.classList.remove("hidden"); } else { b.classList.add("hidden"); }
     }
 
+    let adminChats = [];
+    let currentAdminChatId = null;
+
+    function fmtChatTime(ts) { if (!ts) return ''; try { return new Date(ts).toLocaleString("ar-EG"); } catch (e) { return ''; } }
+
     async function loadAdminMessages() {
       const msg = document.getElementById("adminMessagesMsg");
       const list = document.getElementById("adminMessagesList");
-      const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
-      if (!fbUrl) { msg.textContent = "⚠️ لم يتم ضبط رابط Firebase في الإعدادات."; list.innerHTML = ""; return; }
-      msg.textContent = "⏳ جارِ تحميل الرسائل...";
+      const base = chatBase();
+      if (!base) { msg.textContent = "⚠️ لم يتم ضبط رابط Firebase في الإعدادات."; list.innerHTML = ""; return; }
+      msg.textContent = "⏳ جارِ تحميل المحادثات...";
       const token = await getAdminIdToken();
-      if (!token) { msg.textContent = "🔐 يلزم تسجيل دخول المدير لعرض الرسائل."; return; }
+      if (!token) { msg.textContent = "🔐 يلزم تسجيل دخول المدير لعرض المحادثات."; return; }
       try {
-        const res = await fetch(`${fbUrl}/messages.json?auth=${encodeURIComponent(token)}`);
-        if (res.status === 401 || res.status === 403) { msg.textContent = "⛔ هذا الحساب لا يملك صلاحية عرض الرسائل."; return; }
+        const res = await fetch(`${base}/chats.json?auth=${encodeURIComponent(token)}`);
+        if (res.status === 401 || res.status === 403) { msg.textContent = "⛔ هذا الحساب لا يملك صلاحية عرض المحادثات."; return; }
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = (await res.json()) || {};
-        adminMessages = Object.entries(data).map(([id, m]) => ({ id, ...m })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-        const newCount = adminMessages.filter(m => (m.status || "new") === "new").length;
-        msg.textContent = adminMessages.length ? `إجمالي الرسائل: ${adminMessages.length} · الجديدة: ${newCount}` : "لا توجد رسائل بعد.";
-        const maxT = adminMessages.reduce((mx, m) => Math.max(mx, m.createdAt || 0), 0);
+        adminChats = Object.entries(data).map(([id, c]) => ({ id, ...c })).sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+        const unread = adminChats.filter(c => c.storeUnread).length;
+        msg.textContent = adminChats.length ? `المحادثات: ${adminChats.length} · غير المقروءة: ${unread}` : "لا توجد محادثات بعد.";
+        const maxT = adminChats.reduce((m, c) => Math.max(m, c.lastAt || 0), 0);
         lastMsgSeen = Math.max(lastMsgSeen, maxT);
         localStorage.setItem("aj_last_msg_seen", String(lastMsgSeen));
         updateMessagesBadge(0);
         renderAdminMessages();
-      } catch (e) { msg.textContent = "تعذّر تحميل الرسائل."; }
+      } catch (e) { msg.textContent = "تعذّر تحميل المحادثات."; }
     }
 
     function renderAdminMessages() {
       const list = document.getElementById("adminMessagesList");
       const q = (document.getElementById("adminMessageSearch")?.value || "").trim().toLowerCase();
-      let view = adminMessages;
-      if (q) view = view.filter(m => String(m.name || "").toLowerCase().includes(q) || String(m.phone || "").includes(q));
-      if (!adminMessages.length) { list.innerHTML = ""; return; }
-      if (!view.length) { list.innerHTML = `<p class="text-center text-xs text-slate-400 py-4 font-bold">لا توجد رسائل مطابقة.</p>`; return; }
-      list.innerHTML = view.map(m => {
-        const st = m.status || "new";
-        const phoneDigits = String(m.phone || "").replace(/[^0-9]/g, "");
-        const stColor = st === "new" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800";
-        return `
-          <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-black px-2 py-0.5 rounded-full ${stColor}">${st === "new" ? "🆕 جديدة" : "✅ تمت المعالجة"}</span>
-              <span class="text-[11px] text-slate-400">${escapeHtml(m.dateText || '')}</span>
-            </div>
-            <div class="text-xs font-bold text-slate-800">👤 ${escapeHtml(m.name || 'زبون')}${m.phone ? ` · 📱 ${escapeHtml(m.phone)}` : ''}</div>
-            <div class="text-[13px] text-slate-700 bg-slate-50 rounded-lg p-2 whitespace-pre-wrap">${escapeHtml(m.text || '')}</div>
-            <div class="flex flex-wrap gap-1.5 pt-1">
-              ${phoneDigits ? `<a href="https://wa.me/${phoneDigits}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">📞 ردّ عبر واتساب</a>` : ''}
-              ${st !== "done" ? `<button onclick="setMessageStatus('${m.id}','done')" class="px-2.5 py-1.5 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-bold">تمّت المعالجة</button>` : ''}
-              ${isLimitedAdmin() ? '' : `<button onclick="deleteAdminMessage('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-bold">حذف</button>`}
-            </div>
-          </div>`;
+      let view = adminChats;
+      if (q) view = view.filter(c => String(c.name || "").toLowerCase().includes(q) || String(c.phone || "").includes(q));
+      if (!adminChats.length) { list.innerHTML = ""; return; }
+      if (!view.length) { list.innerHTML = `<p class="text-center text-xs text-slate-400 py-4 font-bold">لا توجد محادثات مطابقة.</p>`; return; }
+      list.innerHTML = view.map(c => {
+        const unread = c.storeUnread;
+        return `<button onclick="openAdminChat('${c.id}')" class="w-full text-right bg-white border ${unread ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200'} rounded-xl p-3 space-y-1 hover:bg-slate-50 transition block">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-black text-slate-800 flex items-center gap-1.5">👤 ${escapeHtml(c.name || 'زبون')}${unread ? '<span class="inline-block w-2 h-2 bg-rose-500 rounded-full"></span>' : ''}</span>
+            <span class="text-[11px] text-slate-400">${escapeHtml(fmtChatTime(c.lastAt))}</span>
+          </div>
+          ${c.phone ? `<div class="text-[11px] text-slate-500">📱 ${escapeHtml(c.phone)}</div>` : ''}
+          <div class="text-[12px] text-slate-600 line-clamp-1">${escapeHtml(c.lastText || '')}</div>
+        </button>`;
       }).join("");
     }
 
-    async function setMessageStatus(id, status) {
-      const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
-      const token = await getAdminIdToken();
+    function renderAdminChatThread(messagesObj) {
+      const el = document.getElementById("adminChatThread");
+      const arr = Object.values(messagesObj || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      if (!arr.length) { el.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">لا توجد رسائل.</p>`; return; }
+      el.innerHTML = arr.map(m => {
+        const store = m.from === "store";
+        return `<div class="flex ${store ? 'justify-end' : 'justify-start'}">
+          <div class="${store ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-800'} max-w-[80%] rounded-2xl px-3 py-2 text-[13px] whitespace-pre-wrap shadow-sm">${escapeHtml(m.text || '')}</div>
+        </div>`;
+      }).join("");
+      el.scrollTop = el.scrollHeight;
+    }
+
+    async function openAdminChat(cid) {
+      currentAdminChatId = cid;
+      const c = adminChats.find(x => x.id === cid) || {};
+      document.getElementById("adminChatName").textContent = "👤 " + (c.name || "زبون");
+      const ph = document.getElementById("adminChatPhone");
+      const digits = String(c.phone || "").replace(/[^0-9]/g, "");
+      if (digits) { ph.textContent = "📞 " + c.phone + " · فتح واتساب"; ph.href = "https://wa.me/" + digits; } else { ph.textContent = ""; ph.removeAttribute("href"); }
+      document.getElementById("adminChatThread").innerHTML = `<p class="text-center text-xs text-slate-400 py-6">⏳ جارِ التحميل...</p>`;
+      document.getElementById("adminChatModal").classList.remove("hidden");
+      await loadAdminChatThread();
+      const base = chatBase(), token = await getAdminIdTokenSilent();
+      if (base && token) {
+        fetch(`${base}/chats/${cid}.json?auth=${encodeURIComponent(token)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ storeUnread: false }) }).catch(() => {});
+        const local = adminChats.find(x => x.id === cid); if (local) local.storeUnread = false;
+      }
+    }
+
+    function closeAdminChat() {
+      document.getElementById("adminChatModal").classList.add("hidden");
+      currentAdminChatId = null;
+      renderAdminMessages();
+    }
+
+    async function loadAdminChatThread() {
+      const cid = currentAdminChatId, base = chatBase();
+      if (!cid || !base) return;
+      const token = await getAdminIdTokenSilent();
       if (!token) return;
       try {
-        const res = await fetch(`${fbUrl}/messages/${id}.json?auth=${encodeURIComponent(token)}`, {
-          method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status })
-        });
-        if (res.ok) { const m = adminMessages.find(x => x.id === id); if (m) m.status = status; renderAdminMessages(); }
+        const r = await fetch(`${base}/chats/${cid}.json?auth=${encodeURIComponent(token)}`);
+        if (!r.ok) return;
+        const data = await r.json();
+        renderAdminChatThread((data && data.messages) || {});
       } catch (e) {}
     }
 
-    async function deleteAdminMessage(id) {
-      if (!confirm("حذف هذه الرسالة نهائياً؟")) return;
-      const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
+    async function sendAdminReply() {
+      const input = document.getElementById("adminChatInput");
+      const text = input.value.trim();
+      const cid = currentAdminChatId, base = chatBase();
+      if (!text || !cid || !base) return;
       const token = await getAdminIdToken();
       if (!token) return;
+      input.value = "";
+      const ts = Date.now();
       try {
-        const res = await fetch(`${fbUrl}/messages/${id}.json?auth=${encodeURIComponent(token)}`, { method: "DELETE" });
-        if (res.ok) { adminMessages = adminMessages.filter(x => x.id !== id); renderAdminMessages(); }
-      } catch (e) {}
+        await fetch(`${base}/chats/${cid}/messages.json?auth=${encodeURIComponent(token)}`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from: "store", text, ts })
+        });
+        await fetch(`${base}/chats/${cid}.json?auth=${encodeURIComponent(token)}`, {
+          method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lastText: text, lastAt: ts, customerUnread: true, storeUnread: false })
+        });
+      } catch (e) { showToast("تعذّر إرسال الرد"); return; }
+      loadAdminChatThread();
     }
 
     function orderBeep() {
@@ -3151,20 +3261,21 @@
         const ordersTabOpen = !document.getElementById("adminTabOrders").classList.contains("hidden");
         if (ordersTabOpen) { adminOrders = arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); renderAdminOrders(); }
       } catch (e) {}
-      // متابعة رسائل التواصل الجديدة
+      // متابعة محادثات الزبائن الجديدة
       try {
-        const rm = await fetch(`${fbUrl}/messages.json?auth=${encodeURIComponent(token)}`);
+        const rm = await fetch(`${fbUrl}/chats.json?auth=${encodeURIComponent(token)}`);
         if (rm.ok) {
           const md = (await rm.json()) || {};
-          const marr = Object.entries(md).map(([id, m]) => ({ id, ...m }));
-          const maxM = marr.reduce((mx, m) => Math.max(mx, m.createdAt || 0), 0);
-          const newMsgs = marr.filter(m => (m.createdAt || 0) > lastMsgSeen).length;
-          const newMsgStatus = marr.filter(m => (m.status || "new") === "new").length;
-          updateMessagesBadge(newMsgStatus);
+          const carr = Object.entries(md).map(([id, c]) => ({ id, ...c }));
+          const maxM = carr.reduce((mx, c) => Math.max(mx, c.lastAt || 0), 0);
+          const newMsgs = carr.filter(c => c.storeUnread && (c.lastAt || 0) > lastMsgSeen).length;
+          const unreadChats = carr.filter(c => c.storeUnread).length;
+          updateMessagesBadge(unreadChats);
           if (newMsgs > 0 && lastMsgSeen > 0) { orderBeep(); showToast(`💬 وصلتك ${newMsgs} رسالة جديدة!`); }
           if (maxM > lastMsgSeen) { lastMsgSeen = maxM; localStorage.setItem("aj_last_msg_seen", String(maxM)); }
           const msgsTabOpen = !document.getElementById("adminTabMessages").classList.contains("hidden");
-          if (msgsTabOpen) { adminMessages = marr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); renderAdminMessages(); }
+          if (msgsTabOpen) { adminChats = carr.sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0)); renderAdminMessages(); }
+          if (currentAdminChatId && !document.getElementById("adminChatModal").classList.contains("hidden")) { loadAdminChatThread(); }
         }
       } catch (e) {}
     }
@@ -3814,6 +3925,8 @@
       checkAdminRoute();
       syncFromFirebase(true);
       setInterval(updateStoreOpenBanner, 60000);
+      checkChatUnread();
+      setInterval(checkChatUnread, 30000);
     });
   </script>
 
