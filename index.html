@@ -798,6 +798,12 @@
               <p id="telegramTestMsg" class="text-[11px] font-bold text-sky-800"></p>
               <p class="text-[11px] text-slate-500 leading-relaxed">الخطوات: أرسل <b>/start</b> للبوت من حسابك على تيليغرام، ثم الصق الـ Token واضغط "جلب المعرّف". تنبيه: الـ Token سيكون ظاهراً في كود الموقع، ولا يسمح لأحد إلا بإرسال رسائل عبر بوتك.</p>
             </div>
+
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 mt-3 space-y-2">
+              <label class="block text-xs font-black text-emerald-900">🔔 إشعارات الزبون (OneSignal) — رابط خدمة الإرسال</label>
+              <input type="url" id="setPushWorkerUrl" dir="ltr" placeholder="https://your-worker.workers.dev" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white text-sm" />
+              <p class="text-[11px] text-slate-500 leading-relaxed">الصق هنا رابط خدمة الإشعارات (Worker) بعد إعدادها. عند الرد على زبون من التطبيق، يصله إشعار تلقائياً على هاتفه. اتركه فارغاً لتعطيل الإشعارات التلقائية.</p>
+            </div>
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">العملة الأساسية:</label>
@@ -968,7 +974,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.08.06";
+    const STORE_BUILD_VERSION = "2026.12.08.08";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -2610,8 +2616,30 @@
       document.getElementById("chatModal").classList.remove("hidden");
       chatOpenStoreCount = -1;
       loadChat();
+      saveMyPushId();
       if (chatPollTimer) clearInterval(chatPollTimer);
       chatPollTimer = setInterval(loadChat, 7000);
+    }
+
+    // معرّف إشعارات الزبون من تطبيق Median/OneSignal (يعمل فقط داخل التطبيق)
+    async function getPushSubId() {
+      try {
+        if (window.median && median.onesignal && typeof median.onesignal.onesignalInfo === "function") {
+          const info = await median.onesignal.onesignalInfo();
+          if (info && info.oneSignalSubscribed && info.oneSignalUserId) return info.oneSignalUserId;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    // يحفظ معرّف الإشعارات في محادثة الزبون ليصله إشعار عند الرد
+    async function saveMyPushId() {
+      const base = chatBase(), cid = getChatId();
+      if (!base || !cid) return;
+      const pushId = await getPushSubId();
+      if (pushId) {
+        fetch(`${base}/chats/${cid}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pushId }) }).catch(() => {});
+      }
     }
 
     function closeChat() {
@@ -2672,10 +2700,13 @@
       const phone = document.getElementById("chatPhone").value.trim() || (customerProfile?.phone) || "";
       input.value = "";
       const ts = Date.now();
+      const pushId = await getPushSubId();
+      const patch = { name, phone, lastText: text, lastAt: ts, storeUnread: true, customerUnread: false };
+      if (pushId) patch.pushId = pushId;
       try {
         await fetch(`${base}/chats/${cid}.json`, {
           method: "PATCH", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, phone, lastText: text, lastAt: ts, storeUnread: true, customerUnread: false })
+          body: JSON.stringify(patch)
         });
         await fetch(`${base}/chats/${cid}/messages.json`, {
           method: "POST", headers: { "Content-Type": "application/json" },
@@ -2988,6 +3019,7 @@
       document.getElementById("setRequireCustomerOtp").checked = s.requireCustomerOtp !== false;
       document.getElementById("setTelegramToken").value = s.telegramToken || "";
       document.getElementById("setTelegramChatId").value = s.telegramChatId || "";
+      document.getElementById("setPushWorkerUrl").value = s.pushWorkerUrl || "";
       updateDetectedPlatformPreview();
     }
 
@@ -3030,7 +3062,8 @@
         firebaseApiKey: document.getElementById("setFirebaseApiKey").value.trim(),
         requireCustomerOtp: document.getElementById("setRequireCustomerOtp").checked,
         telegramToken: document.getElementById("setTelegramToken").value.trim(),
-        telegramChatId: document.getElementById("setTelegramChatId").value.trim()
+        telegramChatId: document.getElementById("setTelegramChatId").value.trim(),
+        pushWorkerUrl: document.getElementById("setPushWorkerUrl").value.trim().replace(/\/+$/, "")
       };
       saveLocalState();
       applyStoreUI();
@@ -3228,7 +3261,25 @@
           method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lastText: text, lastAt: ts, customerUnread: true, storeUnread: false })
         });
       } catch (e) { showToast("تعذّر إرسال الرد"); return; }
+      // إرسال إشعار للزبون على هاتفه (عبر خدمة الإشعارات) إن توفّر
+      sendCustomerPush(cid, text);
       loadAdminChatThread();
+    }
+
+    // يرسل إشعار OneSignal للزبون عبر خدمة الوسيط (Worker) إذا كان له معرّف إشعار
+    async function sendCustomerPush(cid, text) {
+      const workerUrl = (storeState.settings?.pushWorkerUrl || "").replace(/\/+$/, "");
+      if (!workerUrl) return;
+      const chat = adminChats.find(c => c.id === cid);
+      const subId = chat && chat.pushId;
+      if (!subId) return;
+      const storeName = storeState.settings?.storeName || "المتجر";
+      try {
+        await fetch(workerUrl, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ subId, title: "💬 رد من " + storeName, message: text })
+        });
+      } catch (e) {}
     }
 
     function orderBeep() {
