@@ -511,13 +511,15 @@
       <div class="bg-slate-900 text-white p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="font-black text-lg text-amber-400">⚙️ لوحة إدارة المتجر</h2>
-          <p class="text-xs text-slate-400">الإصدار: <span id="adminBuildVerLabel"></span></p>
+          <p class="text-xs text-slate-400">الإصدار: <span id="adminBuildVerLabel"></span>
+            <span id="adminRoleBadge" class="hidden mr-1 align-middle text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500 text-white"></span>
+          </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="publishToFirebase()" id="publishFirebaseBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow">
             ☁️ نشر التعديلات فوراً للزبائن
           </button>
-          <button onclick="downloadUpdatedHtml()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-black shadow">
+          <button onclick="downloadUpdatedHtml()" id="downloadHtmlBtn" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-black shadow">
             💾 تنزيل index.html
           </button>
           <button onclick="closeAdminPanel()" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">
@@ -912,7 +914,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.08.01";
+    const STORE_BUILD_VERSION = "2026.12.08.02";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -2549,12 +2551,18 @@
       }
     }
 
-    function openAdminPanel() {
+    async function openAdminPanel() {
       document.getElementById("adminBuildVerLabel").textContent = STORE_BUILD_VERSION;
+      document.getElementById("adminPanelOverlay").classList.remove("hidden");
+      // لازم تسجيل دخول لمعرفة الصلاحية (مالك أم موظف) قبل إظهار الأدوات
+      let token = await getAdminIdTokenSilent();
+      if (!token) token = await getAdminIdToken();
+      if (!token) { closeAdminPanel(); return; }
+      applyAdminRoleUI();
       populateAdminSettingsForm();
       renderAdminProductsList();
       renderAdminCouponsList();
-      document.getElementById("adminPanelOverlay").classList.remove("hidden");
+      if (!isLimitedAdmin()) switchAdminTab("orders");
       startOrderPolling();
     }
 
@@ -2569,11 +2577,15 @@
     function switchAdminTab(tab) {
       ["Products", "Pricing", "Orders", "Bayan", "Settings", "Coupons"].forEach(t => {
         document.getElementById(`adminTab${t}`).classList.add("hidden");
-        document.getElementById(`tabBtn${t}`).className = "px-4 py-2.5 text-xs font-bold text-slate-500";
+        const btn = document.getElementById(`tabBtn${t}`);
+        const wasHidden = btn.classList.contains("hidden");
+        btn.className = "px-4 py-2.5 text-xs font-bold text-slate-500" + (wasHidden ? " hidden" : "");
       });
       const cap = tab.charAt(0).toUpperCase() + tab.slice(1);
       document.getElementById(`adminTab${cap}`).classList.remove("hidden");
-      document.getElementById(`tabBtn${cap}`).className = "px-4 py-2.5 text-xs font-black border-b-2 border-slate-900 text-slate-900";
+      const activeBtn = document.getElementById(`tabBtn${cap}`);
+      const activeWasHidden = activeBtn.classList.contains("hidden");
+      activeBtn.className = "px-4 py-2.5 text-xs font-black border-b-2 border-slate-900 text-slate-900" + (activeWasHidden ? " hidden" : "");
       if (tab === "orders") loadAdminOrders();
       if (tab === "pricing") renderPricingList();
     }
@@ -3027,7 +3039,7 @@
               ${st !== "confirmed" ? `<button onclick="setOrderStatus('${o.id}','confirmed')" class="px-2.5 py-1.5 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-bold">تأكيد</button>` : ''}
               ${st !== "done" ? `<button onclick="setOrderStatus('${o.id}','done')" class="px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-bold">تم التسليم</button>` : ''}
               <button onclick="printInvoice('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">🖨️ فاتورة</button>
-              <button onclick="deleteAdminOrder('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-bold">حذف</button>
+              ${isLimitedAdmin() ? '' : `<button onclick="deleteAdminOrder('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-bold">حذف</button>`}
             </div>
           </div>`;
       }).join("");
@@ -3372,6 +3384,52 @@
       el.textContent = a && a.email ? `✅ مسجل الدخول كمدير: ${a.email}` : "🔓 المدير غير مسجل الدخول على هذا الجهاز";
     }
 
+    // =========================================================
+    // صلاحيات المدراء: المالك (تحكم كامل) مقابل الموظف (الطلبات فقط)
+    // =========================================================
+    const STORE_OWNER_UID = "amqYWG8SUPQRBL4sK1dnmOvE8zr1";
+
+    function currentAdminUid() {
+      const a = loadAdminAuth();
+      return a && a.uid ? a.uid : null;
+    }
+
+    // موظف = مسجّل دخول بحساب غير حساب المالك
+    function isLimitedAdmin() {
+      const uid = currentAdminUid();
+      return !!uid && uid !== STORE_OWNER_UID;
+    }
+
+    // تخفّي أقسام الإعدادات/الأسعار/المنتجات عن الموظف وتبقيه على الطلبات فقط
+    function applyAdminRoleUI() {
+      const limited = isLimitedAdmin();
+      const ownerOnlyTabs = ["Products", "Pricing", "Bayan", "Settings", "Coupons"];
+      ownerOnlyTabs.forEach(t => {
+        const btn = document.getElementById(`tabBtn${t}`);
+        if (btn) btn.classList.toggle("hidden", limited);
+      });
+      ["publishFirebaseBtn", "downloadHtmlBtn"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("hidden", limited);
+      });
+      const badge = document.getElementById("adminRoleBadge");
+      if (badge) {
+        if (limited) {
+          badge.textContent = "👤 موظف — الطلبات فقط";
+          badge.classList.remove("hidden");
+        } else if (currentAdminUid()) {
+          badge.textContent = "👑 المالك — تحكم كامل";
+          badge.classList.remove("hidden");
+          badge.classList.remove("bg-sky-500");
+          badge.classList.add("bg-amber-500");
+        } else {
+          badge.classList.add("hidden");
+        }
+      }
+      // الموظف يبدأ دائماً على تبويب الطلبات ولا يقدر يفتح غيره
+      if (limited) switchAdminTab("orders");
+    }
+
     function firebaseAuthErrorText(code) {
       const c = String(code || "");
       if (c.includes("INVALID_LOGIN_CREDENTIALS") || c.includes("INVALID_PASSWORD") || c.includes("EMAIL_NOT_FOUND")) return "البريد أو كلمة السر غير صحيحة";
@@ -3451,6 +3509,7 @@
         });
         document.getElementById("adminLoginPassword").value = "";
         document.getElementById("adminLoginModal").classList.add("hidden");
+        applyAdminRoleUI();
         if (adminLoginResolver) { adminLoginResolver(d.idToken); adminLoginResolver = null; }
       } catch (err) {
         errEl.textContent = firebaseAuthErrorText(err.message);
