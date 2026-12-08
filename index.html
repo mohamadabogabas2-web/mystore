@@ -968,7 +968,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.08.04";
+    const STORE_BUILD_VERSION = "2026.12.08.06";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -2587,6 +2587,7 @@
     // ===================== محادثة داخل التطبيق (جهة الزبون) =====================
     const CHAT_ID_KEY = "aj_store_chat_id_v1";
     let chatPollTimer = null;
+    let chatOpenStoreCount = -1;
 
     function chatBase() { return (storeState.settings?.firebaseUrl || "").replace(/\/+$/, ""); }
     function getChatId() { return localStorage.getItem(CHAT_ID_KEY) || ""; }
@@ -2607,6 +2608,7 @@
       document.getElementById("chatPhone").value = p.phone || auth.phone || "";
       document.getElementById("chatThread").innerHTML = `<p class="text-center text-xs text-slate-400 py-6">👋 أهلاً بك! اكتب رسالتك وسيصلك الرد هنا.</p>`;
       document.getElementById("chatModal").classList.remove("hidden");
+      chatOpenStoreCount = -1;
       loadChat();
       if (chatPollTimer) clearInterval(chatPollTimer);
       chatPollTimer = setInterval(loadChat, 7000);
@@ -2643,8 +2645,15 @@
         if (!r.ok) return;
         const data = await r.json();
         if (!data) { updateChatInfoRow(true); return; }
-        renderChatThread(data.messages || {});
+        const msgs = data.messages || {};
+        // تنبيه صوتي عند وصول ردّ جديد من المتجر والنافذة مفتوحة
+        const storeCount = Object.values(msgs).filter(m => m.from === "store").length;
+        if (chatOpenStoreCount >= 0 && storeCount > chatOpenStoreCount) { try { orderBeep(); } catch (e) {} }
+        chatOpenStoreCount = storeCount;
+        renderChatThread(msgs);
         updateChatInfoRow(false);
+        // علّم الرد كمقروء (للزبون) وأوقف التنبيه المتكرر
+        localStorage.setItem("aj_chat_notified_at", String(data.lastAt || Date.now()));
         if (data.customerUnread) {
           fetch(`${base}/chats/${cid}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customerUnread: false }) }).catch(() => {});
         }
@@ -2690,7 +2699,17 @@
         const r = await fetch(`${base}/chats/${cid}.json`);
         if (!r.ok) return;
         const d = await r.json();
-        setChatUnreadDot(!!(d && d.customerUnread));
+        const unread = !!(d && d.customerUnread);
+        setChatUnreadDot(unread);
+        if (unread) {
+          const notifiedAt = Number(localStorage.getItem("aj_chat_notified_at") || 0);
+          // ردّ جديد لم يُنبَّه عليه بعد
+          if ((d.lastAt || 0) > notifiedAt) {
+            localStorage.setItem("aj_chat_notified_at", String(d.lastAt || Date.now()));
+            const chatOpen = !document.getElementById("chatModal").classList.contains("hidden");
+            if (!chatOpen) { try { orderBeep(); } catch (e) {} showToast("💬 وصلك ردّ من المتجر!"); }
+          }
+        }
       } catch (e) {}
     }
 
@@ -3927,6 +3946,10 @@
       setInterval(updateStoreOpenBanner, 60000);
       checkChatUnread();
       setInterval(checkChatUnread, 30000);
+      // تسجيل Service Worker لجلب أحدث نسخة دائماً (يحل مشكلة ظهور نسخة قديمة في التطبيق)
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      }
     });
   </script>
 
