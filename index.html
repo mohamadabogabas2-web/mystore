@@ -186,14 +186,15 @@
       </div>
       <div class="flex flex-wrap items-center justify-center gap-3 text-xs">
         <button onclick="openAppInstallModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold">📲 تحميل التطبيق</button>
-        <button onclick="contactStoreWhatsApp()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">💬 تواصل معنا عبر واتساب</button>
+        <button onclick="openContactModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">💬 تواصل معنا</button>
       </div>
     </div>
   </footer>
 
-  <!-- زر واتساب عائم -->
-  <button id="floatingWhatsappBtn" onclick="contactStoreWhatsApp()" title="تواصل معنا" class="fixed bottom-5 left-5 z-30 w-12 h-12 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg flex items-center justify-center text-2xl transition transform hover:scale-105">
-    💬
+  <!-- زر التواصل العائم (داخل التطبيق) -->
+  <button id="floatingContactBtn" onclick="openContactModal()" title="تواصل معنا" class="fixed bottom-20 left-4 z-30 px-4 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-xl flex items-center gap-2 transition transform hover:scale-105">
+    <span class="text-lg leading-none">💬</span>
+    <span>تواصل معنا</span>
   </button>
 
   <!-- نافذة تفاصيل المنتج -->
@@ -207,6 +208,32 @@
         📲 إرسال نسخة للبائع عبر واتساب
       </button>
       <button onclick="closeOrderSuccess()" class="w-full py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- نافذة التواصل داخل التطبيق -->
+  <div id="contactModal" class="hidden fixed inset-0 z-[66] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-black text-lg text-slate-900">💬 تواصل معنا</h3>
+        <button onclick="closeContactModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-black">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">اكتب رسالتك أو استفسارك وسنتواصل معك في أقرب وقت.</p>
+      <input id="contactName" type="text" placeholder="الاسم" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+      <input id="contactPhone" type="tel" dir="ltr" placeholder="رقم الهاتف (ليتم الرد عليك)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+      <textarea id="contactMessage" rows="4" placeholder="رسالتك..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm resize-none"></textarea>
+      <p id="contactMsgError" class="hidden text-xs font-bold text-rose-600"></p>
+      <button id="contactSendBtn" onclick="submitContactMessage()" class="w-full py-3 rounded-xl btn-grad font-black text-sm shadow-lg">📨 إرسال الرسالة</button>
+    </div>
+  </div>
+
+  <!-- نافذة تأكيد إرسال الرسالة -->
+  <div id="contactSuccessModal" class="hidden fixed inset-0 z-[67] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-6 space-y-4 text-center">
+      <div class="text-5xl">✅</div>
+      <h3 class="font-black text-lg text-slate-900">وصلتنا رسالتك!</h3>
+      <p class="text-sm text-slate-600 leading-relaxed">شكراً لتواصلك معنا، سنردّ عليك في أقرب وقت ممكن 🌟</p>
+      <button onclick="closeContactSuccess()" class="w-full py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm">إغلاق</button>
     </div>
   </div>
 
@@ -533,6 +560,7 @@
         <button onclick="switchAdminTab('products')" id="tabBtnProducts" class="px-4 py-2.5 text-xs font-bold text-slate-500">📦 المنتجات</button>
         <button onclick="switchAdminTab('pricing')" id="tabBtnPricing" class="px-4 py-2.5 text-xs font-bold text-slate-500 whitespace-nowrap">💲 التسعير والمخزون</button>
         <button onclick="switchAdminTab('orders')" id="tabBtnOrders" class="px-4 py-2.5 text-xs font-bold text-slate-500 whitespace-nowrap">🧾 الطلبات <span id="ordersTabBadge" class="hidden mr-1 inline-flex items-center justify-center min-w-[18px] h-[18px] text-[10px] font-black text-white bg-rose-500 rounded-full px-1 align-middle">0</span></button>
+        <button onclick="switchAdminTab('messages')" id="tabBtnMessages" class="px-4 py-2.5 text-xs font-bold text-slate-500 whitespace-nowrap">📨 الرسائل <span id="messagesTabBadge" class="hidden mr-1 inline-flex items-center justify-center min-w-[18px] h-[18px] text-[10px] font-black text-white bg-rose-500 rounded-full px-1 align-middle">0</span></button>
         <button onclick="switchAdminTab('bayan')" id="tabBtnBayan" class="px-4 py-2.5 text-xs font-bold text-slate-500 whitespace-nowrap">📥 استيراد من البيان</button>
         <button onclick="switchAdminTab('settings')" id="tabBtnSettings" class="px-4 py-2.5 text-xs font-black border-b-2 border-slate-900 text-slate-900">⚙️ الإعدادات والعملات</button>
         <button onclick="switchAdminTab('coupons')" id="tabBtnCoupons" class="px-4 py-2.5 text-xs font-bold text-slate-500">🎟️ كوبونات الخصم</button>
@@ -653,6 +681,17 @@
         </div>
         <input type="search" id="adminOrderSearch" oninput="renderAdminOrders()" placeholder="🔍 بحث باسم الزبون أو رقمه..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
         <div id="adminOrdersList" class="space-y-3"></div>
+      </div>
+
+      <!-- محتوى تبويب الرسائل -->
+      <div id="adminTabMessages" class="hidden p-4 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-black text-sm text-slate-800">📨 رسائل الزبائن</h3>
+          <button type="button" onclick="loadAdminMessages()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">🔄 تحديث</button>
+        </div>
+        <p id="adminMessagesMsg" class="text-xs font-bold text-slate-500"></p>
+        <input type="search" id="adminMessageSearch" oninput="renderAdminMessages()" placeholder="🔍 بحث باسم الزبون أو رقمه..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+        <div id="adminMessagesList" class="space-y-3"></div>
       </div>
 
       <div id="adminTabBayan" class="hidden p-4 sm:p-6 space-y-4">
@@ -914,7 +953,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.08.02";
+    const STORE_BUILD_VERSION = "2026.12.08.03";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -2524,9 +2563,83 @@
       document.getElementById("appInstallModal").classList.add("hidden");
     }
 
-    function contactStoreWhatsApp() {
-      const storePhone = (storeState.settings?.whatsapp || "").replace(/[^0-9]/g, "");
-      window.open(`https://wa.me/${storePhone}`, "_blank");
+    function escapeHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    // التواصل صار داخل التطبيق (نافذة رسالة) بدل فتح واتساب
+    function contactStoreWhatsApp() { openContactModal(); }
+
+    function openContactModal() {
+      const p = customerProfile || {};
+      const auth = (typeof customerAuth !== "undefined" && customerAuth) ? customerAuth : {};
+      document.getElementById("contactName").value = p.name || auth.name || "";
+      document.getElementById("contactPhone").value = p.phone || auth.phone || "";
+      document.getElementById("contactMessage").value = "";
+      const err = document.getElementById("contactMsgError");
+      if (err) err.classList.add("hidden");
+      document.getElementById("contactModal").classList.remove("hidden");
+    }
+
+    function closeContactModal() {
+      document.getElementById("contactModal").classList.add("hidden");
+    }
+
+    function closeContactSuccess() {
+      document.getElementById("contactSuccessModal").classList.add("hidden");
+    }
+
+    async function submitContactMessage() {
+      const name = document.getElementById("contactName").value.trim();
+      const phone = document.getElementById("contactPhone").value.trim();
+      const text = document.getElementById("contactMessage").value.trim();
+      const err = document.getElementById("contactMsgError");
+      if (!text) { err.textContent = "⚠️ اكتب رسالتك أولاً"; err.classList.remove("hidden"); return; }
+      const btn = document.getElementById("contactSendBtn");
+      const oldLabel = btn.textContent;
+      btn.disabled = true; btn.textContent = "⏳ جارِ الإرسال...";
+      const msg = {
+        name, phone, text,
+        createdAt: Date.now(),
+        dateText: new Date().toLocaleString("ar-EG"),
+        status: "new",
+        store: storeState.settings?.storeName || "المتجر"
+      };
+      const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
+      let saved = false;
+      if (fbUrl) {
+        try {
+          const res = await fetch(`${fbUrl}/messages.json`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(msg)
+          });
+          saved = res.ok;
+        } catch (e) { saved = false; }
+      }
+      sendTelegramMessage(msg);
+      btn.disabled = false; btn.textContent = oldLabel;
+      closeContactModal();
+      if (fbUrl) {
+        document.getElementById("contactSuccessModal").classList.remove("hidden");
+      } else {
+        showToast("✅ تم إرسال رسالتك");
+      }
+    }
+
+    async function sendTelegramMessage(m) {
+      const tk = (storeState.settings?.telegramToken || "").trim();
+      const cid = (storeState.settings?.telegramChatId || "").trim();
+      if (!tk || !cid) return;
+      const text = `💬 رسالة جديدة من زبون!\n\n👤 ${m.name || "—"}\n📱 ${m.phone || "—"}\n\n📝 ${m.text}`;
+      try {
+        await fetch(`https://api.telegram.org/bot${tk}/sendMessage`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: cid, text })
+        });
+      } catch (e) {
+        try { await fetch(`https://api.telegram.org/bot${tk}/sendMessage?chat_id=${encodeURIComponent(cid)}&text=${encodeURIComponent(text)}`, { mode: "no-cors" }); } catch (e2) {}
+      }
     }
 
     function scrollToTop() {
@@ -2575,7 +2688,7 @@
     }
 
     function switchAdminTab(tab) {
-      ["Products", "Pricing", "Orders", "Bayan", "Settings", "Coupons"].forEach(t => {
+      ["Products", "Pricing", "Orders", "Messages", "Bayan", "Settings", "Coupons"].forEach(t => {
         document.getElementById(`adminTab${t}`).classList.add("hidden");
         const btn = document.getElementById(`tabBtn${t}`);
         const wasHidden = btn.classList.contains("hidden");
@@ -2587,6 +2700,7 @@
       const activeWasHidden = activeBtn.classList.contains("hidden");
       activeBtn.className = "px-4 py-2.5 text-xs font-black border-b-2 border-slate-900 text-slate-900" + (activeWasHidden ? " hidden" : "");
       if (tab === "orders") loadAdminOrders();
+      if (tab === "messages") loadAdminMessages();
       if (tab === "pricing") renderPricingList();
     }
 
@@ -2897,11 +3011,95 @@
     let adminOrderFilter = "all";
     let orderPollTimer = null;
     let lastOrderSeen = Number(localStorage.getItem("aj_last_order_seen") || 0);
+    let adminMessages = [];
+    let lastMsgSeen = Number(localStorage.getItem("aj_last_msg_seen") || 0);
 
     function updateOrdersBadge(n) {
       const b = document.getElementById("ordersTabBadge");
       if (!b) return;
       if (n > 0) { b.textContent = n; b.classList.remove("hidden"); } else { b.classList.add("hidden"); }
+    }
+
+    // ===================== رسائل التواصل (لوحة التحكم) =====================
+    function updateMessagesBadge(n) {
+      const b = document.getElementById("messagesTabBadge");
+      if (!b) return;
+      if (n > 0) { b.textContent = n; b.classList.remove("hidden"); } else { b.classList.add("hidden"); }
+    }
+
+    async function loadAdminMessages() {
+      const msg = document.getElementById("adminMessagesMsg");
+      const list = document.getElementById("adminMessagesList");
+      const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
+      if (!fbUrl) { msg.textContent = "⚠️ لم يتم ضبط رابط Firebase في الإعدادات."; list.innerHTML = ""; return; }
+      msg.textContent = "⏳ جارِ تحميل الرسائل...";
+      const token = await getAdminIdToken();
+      if (!token) { msg.textContent = "🔐 يلزم تسجيل دخول المدير لعرض الرسائل."; return; }
+      try {
+        const res = await fetch(`${fbUrl}/messages.json?auth=${encodeURIComponent(token)}`);
+        if (res.status === 401 || res.status === 403) { msg.textContent = "⛔ هذا الحساب لا يملك صلاحية عرض الرسائل."; return; }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = (await res.json()) || {};
+        adminMessages = Object.entries(data).map(([id, m]) => ({ id, ...m })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        const newCount = adminMessages.filter(m => (m.status || "new") === "new").length;
+        msg.textContent = adminMessages.length ? `إجمالي الرسائل: ${adminMessages.length} · الجديدة: ${newCount}` : "لا توجد رسائل بعد.";
+        const maxT = adminMessages.reduce((mx, m) => Math.max(mx, m.createdAt || 0), 0);
+        lastMsgSeen = Math.max(lastMsgSeen, maxT);
+        localStorage.setItem("aj_last_msg_seen", String(lastMsgSeen));
+        updateMessagesBadge(0);
+        renderAdminMessages();
+      } catch (e) { msg.textContent = "تعذّر تحميل الرسائل."; }
+    }
+
+    function renderAdminMessages() {
+      const list = document.getElementById("adminMessagesList");
+      const q = (document.getElementById("adminMessageSearch")?.value || "").trim().toLowerCase();
+      let view = adminMessages;
+      if (q) view = view.filter(m => String(m.name || "").toLowerCase().includes(q) || String(m.phone || "").includes(q));
+      if (!adminMessages.length) { list.innerHTML = ""; return; }
+      if (!view.length) { list.innerHTML = `<p class="text-center text-xs text-slate-400 py-4 font-bold">لا توجد رسائل مطابقة.</p>`; return; }
+      list.innerHTML = view.map(m => {
+        const st = m.status || "new";
+        const phoneDigits = String(m.phone || "").replace(/[^0-9]/g, "");
+        const stColor = st === "new" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800";
+        return `
+          <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-black px-2 py-0.5 rounded-full ${stColor}">${st === "new" ? "🆕 جديدة" : "✅ تمت المعالجة"}</span>
+              <span class="text-[11px] text-slate-400">${escapeHtml(m.dateText || '')}</span>
+            </div>
+            <div class="text-xs font-bold text-slate-800">👤 ${escapeHtml(m.name || 'زبون')}${m.phone ? ` · 📱 ${escapeHtml(m.phone)}` : ''}</div>
+            <div class="text-[13px] text-slate-700 bg-slate-50 rounded-lg p-2 whitespace-pre-wrap">${escapeHtml(m.text || '')}</div>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              ${phoneDigits ? `<a href="https://wa.me/${phoneDigits}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">📞 ردّ عبر واتساب</a>` : ''}
+              ${st !== "done" ? `<button onclick="setMessageStatus('${m.id}','done')" class="px-2.5 py-1.5 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-bold">تمّت المعالجة</button>` : ''}
+              ${isLimitedAdmin() ? '' : `<button onclick="deleteAdminMessage('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-bold">حذف</button>`}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    async function setMessageStatus(id, status) {
+      const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
+      const token = await getAdminIdToken();
+      if (!token) return;
+      try {
+        const res = await fetch(`${fbUrl}/messages/${id}.json?auth=${encodeURIComponent(token)}`, {
+          method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status })
+        });
+        if (res.ok) { const m = adminMessages.find(x => x.id === id); if (m) m.status = status; renderAdminMessages(); }
+      } catch (e) {}
+    }
+
+    async function deleteAdminMessage(id) {
+      if (!confirm("حذف هذه الرسالة نهائياً؟")) return;
+      const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
+      const token = await getAdminIdToken();
+      if (!token) return;
+      try {
+        const res = await fetch(`${fbUrl}/messages/${id}.json?auth=${encodeURIComponent(token)}`, { method: "DELETE" });
+        if (res.ok) { adminMessages = adminMessages.filter(x => x.id !== id); renderAdminMessages(); }
+      } catch (e) {}
     }
 
     function orderBeep() {
@@ -2952,6 +3150,22 @@
         if (maxT > lastOrderSeen) { lastOrderSeen = maxT; localStorage.setItem("aj_last_order_seen", String(maxT)); }
         const ordersTabOpen = !document.getElementById("adminTabOrders").classList.contains("hidden");
         if (ordersTabOpen) { adminOrders = arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); renderAdminOrders(); }
+      } catch (e) {}
+      // متابعة رسائل التواصل الجديدة
+      try {
+        const rm = await fetch(`${fbUrl}/messages.json?auth=${encodeURIComponent(token)}`);
+        if (rm.ok) {
+          const md = (await rm.json()) || {};
+          const marr = Object.entries(md).map(([id, m]) => ({ id, ...m }));
+          const maxM = marr.reduce((mx, m) => Math.max(mx, m.createdAt || 0), 0);
+          const newMsgs = marr.filter(m => (m.createdAt || 0) > lastMsgSeen).length;
+          const newMsgStatus = marr.filter(m => (m.status || "new") === "new").length;
+          updateMessagesBadge(newMsgStatus);
+          if (newMsgs > 0 && lastMsgSeen > 0) { orderBeep(); showToast(`💬 وصلتك ${newMsgs} رسالة جديدة!`); }
+          if (maxM > lastMsgSeen) { lastMsgSeen = maxM; localStorage.setItem("aj_last_msg_seen", String(maxM)); }
+          const msgsTabOpen = !document.getElementById("adminTabMessages").classList.contains("hidden");
+          if (msgsTabOpen) { adminMessages = marr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); renderAdminMessages(); }
+        }
       } catch (e) {}
     }
 
