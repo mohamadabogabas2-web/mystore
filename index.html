@@ -974,7 +974,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.08.09";
+    const STORE_BUILD_VERSION = "2026.12.09.10";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -2662,6 +2662,29 @@
       setTimeout(async () => { const id2 = await getPushSubId(); if (id2) persistPushId(id2); }, 4000);
     }
 
+    // تشخيص مؤقت: يكتب في المحادثة ما يوفّره التطبيق (لنعرف سبب عدم التقاط المعرّف)
+    async function writeChatDebug() {
+      const base = chatBase(), cid = getChatId();
+      if (!base || !cid) return;
+      const dbg = {
+        v: STORE_BUILD_VERSION,
+        hasMedian: typeof window.median,
+        hasGonative: typeof window.gonative,
+        oneSignalNs: (window.median && window.median.onesignal) ? "yes" : "no",
+        ua: (navigator.userAgent || "").slice(0, 200),
+      };
+      try {
+        if (window.median && median.onesignal && typeof median.onesignal.onesignalInfo === "function") {
+          const info = await median.onesignal.onesignalInfo();
+          dbg.info = JSON.stringify(info).slice(0, 300);
+        } else if (window.gonative && gonative.onesignal && gonative.onesignal.onesignalInfo) {
+          const info = await gonative.onesignal.onesignalInfo();
+          dbg.infoGN = JSON.stringify(info).slice(0, 300);
+        }
+      } catch (e) { dbg.err = String(e).slice(0, 150); }
+      fetch(`${base}/chats/${cid}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ _debug: dbg }) }).catch(() => {});
+    }
+
     function closeChat() {
       document.getElementById("chatModal").classList.add("hidden");
       if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
@@ -2734,6 +2757,7 @@
         });
       } catch (e) { showToast("⚠️ تعذّر إرسال الرسالة، تحقق من الإنترنت"); return; }
       sendTelegramMessage({ name, phone, text });
+      writeChatDebug();
       updateChatInfoRow(false);
       loadChat();
     }
