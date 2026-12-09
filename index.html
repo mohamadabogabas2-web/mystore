@@ -974,7 +974,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.09.12";
+    const STORE_BUILD_VERSION = "2026.12.09.13";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -3309,11 +3309,19 @@
       if (!subId) return;
       const storeName = storeState.settings?.storeName || "المتجر";
       try {
-        await fetch(workerUrl, {
+        const r = await fetch(workerUrl, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ subId, title: "💬 رد من " + storeName, message: text })
         });
-      } catch (e) {}
+        // حفظ ردّ الخدمة مؤقتاً للتشخيص
+        let resText = "";
+        try { resText = await r.text(); } catch (e) {}
+        if (base && token) {
+          fetch(`${base}/chats/${cid}.json?auth=${encodeURIComponent(token)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ _pushResult: ("HTTP " + r.status + " " + resText).slice(0, 400) }) }).catch(() => {});
+        }
+      } catch (e) {
+        if (base && token) { fetch(`${base}/chats/${cid}.json?auth=${encodeURIComponent(token)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ _pushResult: "FETCH ERROR " + String(e).slice(0, 200) }) }).catch(() => {}); }
+      }
     }
 
     function orderBeep() {
