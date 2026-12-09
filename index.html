@@ -974,7 +974,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.09.11";
+    const STORE_BUILD_VERSION = "2026.12.09.12";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -3294,8 +3294,18 @@
     async function sendCustomerPush(cid, text) {
       const workerUrl = (storeState.settings?.pushWorkerUrl || "").replace(/\/+$/, "");
       if (!workerUrl) return;
+      const base = chatBase();
+      const token = await getAdminIdTokenSilent();
+      // نجيب معرّف الإشعار طازجاً من قاعدة البيانات (قد يكون غير محدّث في الذاكرة)
+      let subId = null;
       const chat = adminChats.find(c => c.id === cid);
-      const subId = chat && chat.pushId;
+      if (chat && chat.pushId) subId = chat.pushId;
+      if (!subId && base && token) {
+        try {
+          const r = await fetch(`${base}/chats/${cid}/pushId.json?auth=${encodeURIComponent(token)}`);
+          if (r.ok) subId = await r.json();
+        } catch (e) {}
+      }
       if (!subId) return;
       const storeName = storeState.settings?.storeName || "المتجر";
       try {
