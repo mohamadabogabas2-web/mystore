@@ -982,7 +982,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.11.04";
+    const STORE_BUILD_VERSION = "2026.12.11.05";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -2439,6 +2439,7 @@
           saved = res.ok;
           if (saved) { try { const d = await res.json(); order._id = d && d.name; } catch (e) {} }
         } catch (e) { saved = false; }
+        if (saved) notifyAdminPush("🛒 طلب جديد", name + " — " + (order.total || ""));
       }
 
       // سجل محلي للزبون
@@ -2762,6 +2763,7 @@
         });
       } catch (e) { showToast("⚠️ تعذّر إرسال الرسالة، تحقق من الإنترنت"); return; }
       sendTelegramMessage({ name, phone, text });
+      notifyAdminPush("💬 رسالة من " + (name || "زبون"), text);
       updateChatInfoRow(false);
       loadChat();
     }
@@ -2836,6 +2838,7 @@
       let token = await getAdminIdTokenSilent();
       if (!token) token = await getAdminIdToken();
       if (!token) { closeAdminPanel(); return; }
+      registerAdminPush(token);
       applyAdminRoleUI();
       populateAdminSettingsForm();
       renderAdminProductsList();
@@ -3336,6 +3339,45 @@
         await fetch(workerUrl, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ subId, title: "💬 رد من " + storeName, message: text })
+        });
+      } catch (e) {}
+    }
+
+    // ===== إشعارات المالك/الموظف (الأدمِن) على هاتفه عبر OneSignal =====
+    // يسجّل معرّف إشعار جهاز الأدمِن في قاعدة البيانات عند فتح لوحة التحكم داخل التطبيق
+    async function registerAdminPush(token) {
+      const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
+      if (!fbUrl || !token) return;
+      const put = async (sid) => {
+        if (!sid) return;
+        try {
+          await fetch(`${fbUrl}/adminPush/${encodeURIComponent(sid)}.json?auth=${encodeURIComponent(token)}`, {
+            method: "PUT", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ts: Date.now() })
+          });
+        } catch (e) {}
+      };
+      put(await getPushSubId());
+      // إعادة محاولة بعد ثوانٍ (قد لا يكون المعرّف جاهزاً فور فتح التطبيق)
+      setTimeout(async () => put(await getPushSubId()), 4000);
+    }
+
+    // يرسل إشعاراً حقيقياً لكل أجهزة الأدمِن المسجّلة (طلب جديد أو رسالة زبون)
+    async function notifyAdminPush(title, message) {
+      try {
+        const workerUrl = (storeState.settings?.pushWorkerUrl || "").replace(/\/+$/, "");
+        const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
+        if (!workerUrl || !fbUrl) return;
+        const r = await fetch(`${fbUrl}/adminPush.json`);
+        if (!r.ok) return;
+        const map = await r.json();
+        if (!map) return;
+        const msg = String(message || "").slice(0, 160);
+        Object.keys(map).forEach(subId => {
+          fetch(workerUrl, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ subId, title, message: msg })
+          }).catch(() => {});
         });
       } catch (e) {}
     }
