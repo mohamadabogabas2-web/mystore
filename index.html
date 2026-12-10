@@ -974,7 +974,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.09.13";
+    const STORE_BUILD_VERSION = "2026.12.11.01";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -3309,19 +3309,11 @@
       if (!subId) return;
       const storeName = storeState.settings?.storeName || "المتجر";
       try {
-        const r = await fetch(workerUrl, {
+        await fetch(workerUrl, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ subId, title: "💬 رد من " + storeName, message: text })
         });
-        // حفظ ردّ الخدمة مؤقتاً للتشخيص
-        let resText = "";
-        try { resText = await r.text(); } catch (e) {}
-        if (base && token) {
-          fetch(`${base}/chats/${cid}.json?auth=${encodeURIComponent(token)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ _pushResult: ("HTTP " + r.status + " " + resText).slice(0, 400) }) }).catch(() => {});
-        }
-      } catch (e) {
-        if (base && token) { fetch(`${base}/chats/${cid}.json?auth=${encodeURIComponent(token)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ _pushResult: "FETCH ERROR " + String(e).slice(0, 200) }) }).catch(() => {}); }
-      }
+      } catch (e) {}
     }
 
     function orderBeep() {
@@ -3544,8 +3536,8 @@
           const arr = Array.isArray(data) ? data : (data.products || []);
           if (!Array.isArray(arr) || !arr.length) throw new Error("الملف لا يحوي مواد");
           const res = importCatalog(arr);
-          msg.textContent = `✅ أُضيفت ${res.added} مادة` + (res.skipped ? ` · تم تخطّي ${res.skipped} موجودة مسبقاً` : "") + ". اضغط (نشر) لحفظها للجميع.";
-          showToast(`تم استيراد ${res.added} مادة`);
+          msg.textContent = `✅ أُضيفت ${res.added} مادة جديدة` + (res.updated ? ` · حُدّث سعر ${res.updated} مادة` : "") + ". اضغط (نشر) لحفظها للجميع.";
+          showToast(`استيراد: +${res.added} جديد، ${res.updated} محدّث`);
         } catch (e) {
           msg.textContent = "❌ تعذّرت قراءة الملف: " + e.message;
         }
@@ -3556,24 +3548,42 @@
 
     function importCatalog(arr) {
       storeState.products = storeState.products || [];
-      const byBarcode = new Set(storeState.products.map(p => String(p.barcode || "").trim()).filter(Boolean));
-      const byId = new Set(storeState.products.map(p => p.id));
-      let added = 0, skipped = 0;
+      // خرائط للمطابقة: بالباركود أولاً ثم بالمعرّف
+      const byBarcode = new Map();
+      const byId = new Map();
+      storeState.products.forEach(p => {
+        const bc = String(p.barcode || "").trim();
+        if (bc) byBarcode.set(bc, p);
+        byId.set(p.id, p);
+      });
+      let added = 0, updated = 0;
       for (const row of arr) {
         const barcode = String(row.barcode ?? row["الباركود"] ?? "").trim();
         const number = String(row.number ?? row["الرقم"] ?? "").trim();
         const name = String(row.name ?? row["الاسم"] ?? "").trim();
         if (!name) { continue; }
         const id = "bayan-" + (number || barcode || Math.random().toString(36).slice(2, 9));
-        if ((barcode && byBarcode.has(barcode)) || byId.has(id)) { skipped++; continue; }
         const priceRaw = row.price ?? row["السعر"] ?? row["السعر بالدولار ($)"] ?? "";
+        const newPrice = Number(priceRaw) || 0;
+        const category = String(row.category ?? row["التصنيف"] ?? "").trim();
         const stockRaw = row.stock ?? row["الكمية"] ?? row["الكمية (اختياري)"] ?? "";
-        storeState.products.push({
+
+        // موجود مسبقاً؟ → حدّث السعر (والتصنيف) بدل التخطّي
+        const existing = (barcode && byBarcode.get(barcode)) || byId.get(id);
+        if (existing) {
+          let changed = false;
+          if (newPrice > 0 && Number(existing.price) !== newPrice) { existing.price = newPrice; changed = true; }
+          if (category && existing.category !== category) { existing.category = category; changed = true; }
+          if (changed) updated++;
+          continue;
+        }
+
+        const prod = {
           id,
           name,
-          price: Number(priceRaw) || 0,
+          price: newPrice,
           oldPrice: null,
-          category: String(row.category ?? row["التصنيف"] ?? "").trim(),
+          category,
           options: "",
           featured: false,
           image: String(row.image ?? row["الصورة"] ?? "").trim(),
@@ -3581,16 +3591,17 @@
           barcode,
           stock: (stockRaw === "" || stockRaw === null || stockRaw === undefined) ? null : Math.max(0, Math.floor(Number(stockRaw))),
           unit: String(row.unit ?? row["الوحدة"] ?? "").trim()
-        });
-        if (barcode) byBarcode.add(barcode);
-        byId.add(id);
+        };
+        storeState.products.push(prod);
+        if (barcode) byBarcode.set(barcode, prod);
+        byId.set(id, prod);
         added++;
       }
       saveLocalState();
       renderAdminProductsList();
       renderCategories();
       renderProducts();
-      return { added, skipped };
+      return { added, updated };
     }
 
     function renderAdminProductsList() {
