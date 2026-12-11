@@ -113,11 +113,11 @@
     <div id="guestAuthPromptBar" onclick="openAccountModal()" class="cursor-pointer bg-amber-50 hover:bg-amber-100/80 border border-amber-300 rounded-2xl p-3 sm:px-5 flex items-center justify-between gap-3 shadow-sm transition">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center text-lg font-black shrink-0 shadow-sm">
-          📱
+          📧
         </div>
         <div>
-          <div class="text-xs sm:text-sm font-black text-slate-900">سجّل دخولك برقم هاتفك في ثوانٍ</div>
-          <div class="text-[11px] sm:text-xs text-slate-600 font-semibold">أكّد رقمك برمز OTP لتتمكن من إرسال طلباتك وحفظ بيانات التوصيل تلقائياً.</div>
+          <div class="text-xs sm:text-sm font-black text-slate-900">سجّل دخولك بالبريد في ثوانٍ</div>
+          <div class="text-[11px] sm:text-xs text-slate-600 font-semibold">أنشئ حسابك بالبريد الإلكتروني لتتمكن من إرسال طلباتك وحفظ بيانات التوصيل تلقائياً.</div>
         </div>
       </div>
       <span class="px-3.5 py-2 rounded-xl bg-slate-900 text-amber-400 text-xs font-black whitespace-nowrap shadow-sm">
@@ -128,7 +128,7 @@
     <div id="verifiedUserWelcomeBar" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-emerald-900">
         <span>✅</span>
-        <span>أهلاً بك، <span id="welcomeBarUserName" class="font-black"></span> (<span id="welcomeBarUserPhone" dir="ltr"></span>)</span>
+        <span>أهلاً بك، <span id="welcomeBarUserName" class="font-black"></span></span>
       </div>
       <button type="button" onclick="openAccountModal()" class="text-xs font-black text-emerald-700 hover:underline px-2 py-1 rounded-lg bg-white border border-emerald-200">
         حسابي
@@ -357,14 +357,14 @@
       <div id="checkoutForm" class="space-y-2.5 border-t border-slate-100 pt-3">
         <div class="flex items-center justify-between">
           <h4 class="text-xs font-black text-slate-700">بيانات التوصيل:</h4>
-          <span id="cartVerifiedBadge" class="hidden text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">✅ رقم مؤكد بـ OTP</span>
+          <span id="cartVerifiedBadge" class="hidden text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">✅ حساب مؤكد</span>
         </div>
 
         <!-- تنبيه إلزامية تسجيل الدخول قبل الطلب -->
         <div id="cartLoginRequiredBox" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2 text-center">
-          <p class="text-xs font-extrabold text-amber-900">🔒 يجب تسجيل الدخول برقم الهاتف وتأكيده برمز OTP قبل إرسال الطلب</p>
+          <p class="text-xs font-extrabold text-amber-900">🔒 يجب تسجيل الدخول بالبريد قبل إرسال الطلب</p>
           <button type="button" onclick="openCustomerAuthModal(true)" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shadow">
-            📱 تسجيل الدخول وتأكيد الرقم الآن
+            📧 تسجيل الدخول الآن
           </button>
         </div>
 
@@ -458,10 +458,10 @@
       </div>
       <div class="p-4 space-y-4">
         <div id="accountVerifiedInfo" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs font-bold text-emerald-900">
-          ✅ حساب مؤكد: <span id="accVerifiedName"></span> · <span id="accVerifiedPhone" dir="ltr"></span>
+          ✅ حساب مؤكد: <span id="accVerifiedName"></span> · <span id="accVerifiedEmail" dir="ltr"></span>
         </div>
         <div id="accountLoginPrompt" class="hidden">
-          <button onclick="closeAccountModal(); openCustomerAuthModal()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black">📱 سجّل دخولك برقم هاتفك</button>
+          <button onclick="closeAccountModal(); openCustomerAuthModal()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black">📧 سجّل دخولك بالبريد</button>
         </div>
 
         <div class="space-y-2.5">
@@ -498,56 +498,36 @@
         <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-1.5 text-center">
           <div class="text-2xl">✅</div>
           <div class="font-black text-sm text-emerald-900" id="authProfileName">اسم الزبون</div>
-          <div class="text-xs font-bold text-emerald-700" dir="ltr" id="authProfilePhone">+963...</div>
-          <span class="inline-block text-[11px] font-extrabold bg-emerald-600 text-white px-2.5 py-0.5 rounded-full">حساب مؤكد برمز OTP</span>
+          <div class="text-xs font-bold text-emerald-700" dir="ltr" id="authProfileEmail">email</div>
+          <span class="inline-block text-[11px] font-extrabold bg-emerald-600 text-white px-2.5 py-0.5 rounded-full">حساب مؤكد</span>
         </div>
         <button type="button" onclick="logoutCustomerAccount()" class="w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-black border border-rose-200">
-          🚪 تسجيل الخروج / تغيير الرقم
+          🚪 تسجيل الخروج
         </button>
       </div>
 
-      <!-- الخطوة 1: إدخال الاسم ورقم الهاتف -->
-      <div id="authStepPhone" class="space-y-3">
-        <p class="text-xs text-slate-600 font-semibold leading-relaxed">
-          أدخل اسمك ورقم هاتفك لتصلك رسالة رمز التحقق (<span class="font-black text-slate-900">OTP</span>) وتتمكن من إتمام طلباتك.
-        </p>
-        <div>
+      <!-- نموذج الدخول / إنشاء حساب بالبريد -->
+      <div id="authStepLogin" class="space-y-3">
+        <div class="grid grid-cols-2 gap-1 bg-slate-100 rounded-xl p-1">
+          <button type="button" id="authTabLogin" onclick="setCustomerAuthMode('login')" class="py-2 rounded-lg text-xs font-black">تسجيل دخول</button>
+          <button type="button" id="authTabSignup" onclick="setCustomerAuthMode('signup')" class="py-2 rounded-lg text-xs font-black">حساب جديد</button>
+        </div>
+        <div id="authNameWrap">
           <label class="block text-xs font-bold text-slate-700 mb-1">الاسم الكامل *</label>
           <input type="text" id="authInputName" placeholder="أدخل اسمك الكامل" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-slate-900 focus:outline-none" />
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف (مع رمز الدولة) *</label>
-          <input type="tel" id="authInputPhone" dir="ltr" placeholder="09xxxxxxxx أو +9639xxxxxxxx" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm text-left focus:border-slate-900 focus:outline-none" />
+          <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني *</label>
+          <input type="email" id="authInputEmail" dir="ltr" autocomplete="email" placeholder="you@example.com" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm text-left focus:border-slate-900 focus:outline-none" />
         </div>
-        <button type="button" onclick="sendCustomerOtp()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shadow">
-          📩 إرسال رمز التحقق OTP
-        </button>
-      </div>
-
-      <!-- الخطوة 2: إدخال رمز التحقق OTP -->
-      <div id="authStepOtp" class="hidden space-y-3">
-        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center space-y-1.5">
-          <p class="text-xs font-bold text-amber-900">تم توليد رمز التحقق للرقم <span id="otpTargetPhoneLabel" dir="ltr" class="font-black"></span></p>
-          <div class="text-xs text-slate-600">رمز التحقق المؤقت الخاص بك:</div>
-          <div id="otpGeneratedDisplay" class="text-2xl font-black tracking-widest text-slate-900 bg-white border border-amber-300 rounded-lg py-1.5 select-all">0000</div>
-          <button type="button" onclick="sendOtpViaWhatsAppSelf()" class="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700 hover:underline">
-            <span>💬 إرسال الرمز إلى واتساب هاتفي</span>
-          </button>
-        </div>
-
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1 text-center">أدخل رمز التحقق المكون من 4 أرقام:</label>
-          <input type="text" id="authInputOtpCode" maxlength="4" inputmode="numeric" placeholder="• • • •" class="w-full px-3 py-3 rounded-xl border-2 border-slate-300 focus:border-emerald-600 text-center text-xl font-black tracking-widest focus:outline-none" />
+          <label class="block text-xs font-bold text-slate-700 mb-1">كلمة السر *</label>
+          <input type="password" id="authInputPassword" dir="ltr" autocomplete="current-password" placeholder="٦ أحرف على الأقل" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm text-left focus:border-slate-900 focus:outline-none" />
         </div>
-
-        <div class="flex gap-2">
-          <button type="button" onclick="verifyCustomerOtp()" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow">
-            ✅ تأكيد الرمز والدخول
-          </button>
-          <button type="button" onclick="backToPhoneStep()" class="px-3.5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
-            تعديل الرقم
-          </button>
-        </div>
+        <p id="authError" class="hidden text-xs font-bold text-rose-600"></p>
+        <button type="button" id="authSubmitBtn" onclick="customerAuthSubmit()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shadow">
+          دخول
+        </button>
       </div>
     </div>
   </div>
@@ -907,8 +887,8 @@
         <!-- إعدادات تسجيل دخول الزبائن وتأكيد OTP -->
         <div class="bg-slate-100 border border-slate-300 rounded-xl p-4 flex items-center justify-between gap-3">
           <div>
-            <div class="text-xs font-black text-slate-900">🔐 إلزام تسجيل دخول الزبائن وتأكيد OTP قبل الطلب</div>
-            <p class="text-[11px] text-slate-600 mt-0.5">يمنع إتمام الطلب من السلة حتى يسجل الزبون برقم هاتفه ويؤكده برمز التحقق.</p>
+            <div class="text-xs font-black text-slate-900">🔐 إلزام تسجيل دخول الزبائن بالبريد قبل الطلب</div>
+            <p class="text-[11px] text-slate-600 mt-0.5">يمنع إتمام الطلب من السلة حتى يسجّل الزبون دخوله بالبريد وكلمة السر.</p>
           </div>
           <input type="checkbox" id="setRequireCustomerOtp" checked class="w-5 h-5 accent-slate-900 shrink-0" />
         </div>
@@ -982,7 +962,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.11.05";
+    const STORE_BUILD_VERSION = "2026.12.11.06";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -1106,7 +1086,7 @@
     }
 
     function isCustomerVerified() {
-      return Boolean(customerAuth && customerAuth.verified && customerAuth.phone);
+      return Boolean(customerAuth && customerAuth.verified && customerAuth.email);
     }
 
     function openAccountModal() {
@@ -1116,14 +1096,11 @@
       document.getElementById("accountLogoutBtn").classList.toggle("hidden", !verified);
       if (verified) {
         document.getElementById("accVerifiedName").textContent = customerAuth.name || "";
-        document.getElementById("accVerifiedPhone").textContent = customerAuth.phone || "";
+        document.getElementById("accVerifiedEmail").textContent = customerAuth.email || "";
       }
       const prof = customerProfile || {};
       document.getElementById("accName").value = (verified ? customerAuth.name : prof.name) || prof.name || "";
-      const phoneEl = document.getElementById("accPhone");
-      phoneEl.value = (verified ? customerAuth.phone : prof.phone) || prof.phone || "";
-      phoneEl.readOnly = verified;
-      phoneEl.classList.toggle("bg-slate-100", verified);
+      document.getElementById("accPhone").value = prof.phone || "";
       document.getElementById("accAddress").value = prof.address || "";
       document.getElementById("accNote").value = prof.note || "";
       populateAccountAreas(prof.area);
@@ -1177,7 +1154,6 @@
         if (welcomeBar) {
           welcomeBar.classList.remove("hidden");
           document.getElementById("welcomeBarUserName").textContent = customerAuth.name;
-          document.getElementById("welcomeBarUserPhone").textContent = customerAuth.phone;
         }
       } else {
         if (icon) icon.textContent = "👤";
@@ -1191,21 +1167,21 @@
     function openCustomerAuthModal(fromCart = false) {
       returnToCartAfterAuth = Boolean(fromCart);
       const loggedInView = document.getElementById("authLoggedInView");
-      const stepPhone = document.getElementById("authStepPhone");
-      const stepOtp = document.getElementById("authStepOtp");
+      const stepLogin = document.getElementById("authStepLogin");
 
       if (isCustomerVerified()) {
         loggedInView.classList.remove("hidden");
-        stepPhone.classList.add("hidden");
-        stepOtp.classList.add("hidden");
-        document.getElementById("authProfileName").textContent = customerAuth.name;
-        document.getElementById("authProfilePhone").textContent = customerAuth.phone;
+        stepLogin.classList.add("hidden");
+        document.getElementById("authProfileName").textContent = customerAuth.name || "";
+        document.getElementById("authProfileEmail").textContent = customerAuth.email || "";
       } else {
         loggedInView.classList.add("hidden");
-        stepOtp.classList.add("hidden");
-        stepPhone.classList.remove("hidden");
+        stepLogin.classList.remove("hidden");
+        document.getElementById("authError").classList.add("hidden");
         document.getElementById("authInputName").value = customerAuth?.name || document.getElementById("custName")?.value || "";
-        document.getElementById("authInputPhone").value = customerAuth?.phone || document.getElementById("custPhone")?.value || "";
+        document.getElementById("authInputEmail").value = customerAuth?.email || "";
+        document.getElementById("authInputPassword").value = "";
+        setCustomerAuthMode('login');
       }
 
       document.getElementById("customerAuthModal").classList.remove("hidden");
@@ -1215,84 +1191,85 @@
       document.getElementById("customerAuthModal").classList.add("hidden");
     }
 
-    function sendCustomerOtp() {
+    let customerAuthMode = 'login';
+    function setCustomerAuthMode(mode) {
+      customerAuthMode = (mode === 'signup') ? 'signup' : 'login';
+      const signup = customerAuthMode === 'signup';
+      document.getElementById("authNameWrap").classList.toggle("hidden", !signup);
+      document.getElementById("authSubmitBtn").textContent = signup ? "إنشاء حساب ودخول" : "دخول";
+      document.getElementById("authInputPassword").setAttribute("autocomplete", signup ? "new-password" : "current-password");
+      document.getElementById("authError").classList.add("hidden");
+      const on = "py-2 rounded-lg text-xs font-black bg-white text-slate-900 shadow";
+      const off = "py-2 rounded-lg text-xs font-black text-slate-500";
+      document.getElementById("authTabLogin").className = signup ? off : on;
+      document.getElementById("authTabSignup").className = signup ? on : off;
+    }
+
+    function showAuthError(msg) {
+      const el = document.getElementById("authError");
+      el.textContent = msg; el.classList.remove("hidden");
+    }
+
+    function customerAuthErrorText(code) {
+      const c = String(code || "");
+      if (c.includes("EMAIL_EXISTS")) return "هذا البريد مسجّل مسبقاً — اختر «تسجيل دخول» بدل «حساب جديد»";
+      if (c.includes("INVALID_LOGIN_CREDENTIALS") || c.includes("INVALID_PASSWORD") || c.includes("EMAIL_NOT_FOUND")) return "البريد أو كلمة السر غير صحيحة";
+      if (c.includes("WEAK_PASSWORD")) return "كلمة السر ضعيفة (6 أحرف على الأقل)";
+      if (c.includes("INVALID_EMAIL")) return "البريد الإلكتروني غير صحيح";
+      if (c.includes("TOO_MANY_ATTEMPTS")) return "محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة";
+      if (c.includes("OPERATION_NOT_ALLOWED")) return "تسجيل الدخول بالبريد غير مفعّل — راجع صاحب المتجر";
+      return "تعذّر إتمام العملية: " + c;
+    }
+
+    async function customerAuthSubmit() {
+      const signup = customerAuthMode === 'signup';
       const name = document.getElementById("authInputName").value.trim();
-      const rawPhone = document.getElementById("authInputPhone").value.trim();
-      const digitsOnly = rawPhone.replace(/[^0-9]/g, "");
-
-      if (!name || name.length < 2) {
-        showToast("⚠️ يرجى إدخال الاسم الكامل بشكل صحيح");
-        return;
-      }
-      if (digitsOnly.length < 8) {
-        showToast("⚠️ يرجى إدخال رقم هاتف صحيح (8 أرقام على الأقل)");
-        return;
-      }
-
-      const code = String(Math.floor(1000 + Math.random() * 9000));
-      pendingOtpSession = {
-        name,
-        phone: rawPhone,
-        digits: digitsOnly,
-        code,
-        createdAt: Date.now()
-      };
-
-      document.getElementById("otpTargetPhoneLabel").textContent = rawPhone;
-      document.getElementById("otpGeneratedDisplay").textContent = code;
-      document.getElementById("authInputOtpCode").value = "";
-
-      document.getElementById("authStepPhone").classList.add("hidden");
-      document.getElementById("authStepOtp").classList.remove("hidden");
-      showToast("📩 تم إرسال رمز التحقق OTP!");
-    }
-
-    function sendOtpViaWhatsAppSelf() {
-      if (!pendingOtpSession) return;
-      let waDigits = pendingOtpSession.digits;
-      if (waDigits.startsWith("09") && waDigits.length === 10) {
-        waDigits = "963" + waDigits.slice(1);
-      }
-      const msg = `رمز التحقق الخاص بك في ${storeState?.settings?.storeName || "AJ Store"} هو: *${pendingOtpSession.code}*`;
-      window.open(`https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`, "_blank");
-    }
-
-    function backToPhoneStep() {
-      document.getElementById("authStepOtp").classList.add("hidden");
-      document.getElementById("authStepPhone").classList.remove("hidden");
-    }
-
-    function verifyCustomerOtp() {
-      if (!pendingOtpSession) return;
-      const entered = (document.getElementById("authInputOtpCode").value || "").trim();
-      if (entered !== pendingOtpSession.code) {
-        showToast("❌ رمز التحقق غير صحيح، حاول مرة أخرى");
-        return;
-      }
-
-      customerAuth = {
-        name: pendingOtpSession.name,
-        phone: pendingOtpSession.phone,
-        verified: true,
-        verifiedAt: Date.now()
-      };
-      localStorage.setItem(CUSTOMER_AUTH_KEY, JSON.stringify(customerAuth));
-      customerProfile = Object.assign({}, customerProfile || {}, { name: customerAuth.name, phone: customerAuth.phone });
-      localStorage.setItem(CUSTOMER_PROFILE_KEY, JSON.stringify(customerProfile));
-      pendingOtpSession = null;
-
-      updateCustomerAuthUI();
-      closeCustomerAuthModal();
-      showToast("✅ تم تأكيد حسابك بنجاح!");
-
-      if (returnToCartAfterAuth || !document.getElementById("cartModal").classList.contains("hidden")) {
-        renderCart();
+      const email = document.getElementById("authInputEmail").value.trim();
+      const password = document.getElementById("authInputPassword").value;
+      const apiKey = getFirebaseApiKey();
+      if (!apiKey) { showAuthError("خدمة الحساب غير متاحة حالياً"); return; }
+      if (signup && name.length < 2) { showAuthError("يرجى إدخال الاسم الكامل"); return; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { showAuthError("يرجى إدخال بريد إلكتروني صحيح"); return; }
+      if (!password || password.length < 6) { showAuthError("كلمة السر 6 أحرف على الأقل"); return; }
+      const btn = document.getElementById("authSubmitBtn");
+      btn.disabled = true;
+      document.getElementById("authError").classList.add("hidden");
+      try {
+        const ep = signup ? "signUp" : "signInWithPassword";
+        const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${ep}?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password, returnSecureToken: true })
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d?.error?.message || ("HTTP " + res.status));
+        const finalName = signup ? name : (name || customerAuth?.name || d.displayName || email.split("@")[0]);
+        customerAuth = {
+          name: finalName,
+          email: d.email || email,
+          uid: d.localId,
+          idToken: d.idToken,
+          refreshToken: d.refreshToken,
+          verified: true,
+          verifiedAt: Date.now()
+        };
+        localStorage.setItem(CUSTOMER_AUTH_KEY, JSON.stringify(customerAuth));
+        customerProfile = Object.assign({}, customerProfile || {}, { name: finalName });
+        localStorage.setItem(CUSTOMER_PROFILE_KEY, JSON.stringify(customerProfile));
+        updateCustomerAuthUI();
+        closeCustomerAuthModal();
+        showToast(signup ? "✅ تم إنشاء حسابك والدخول!" : "✅ تم تسجيل الدخول!");
+        if (returnToCartAfterAuth || !document.getElementById("cartModal").classList.contains("hidden")) {
+          renderCart();
+        }
+      } catch (err) {
+        showAuthError(customerAuthErrorText(err.message));
+      } finally {
+        btn.disabled = false;
       }
     }
 
     function logoutCustomerAccount() {
       customerAuth = null;
-      pendingOtpSession = null;
       localStorage.removeItem(CUSTOMER_AUTH_KEY);
       updateCustomerAuthUI();
       closeCustomerAuthModal();
@@ -2102,10 +2079,10 @@
         loginBox.classList.add("hidden");
         fieldsWrapper.classList.remove("hidden");
         verifiedBadge.classList.remove("hidden");
-        if (!custNameInput.value) custNameInput.value = customerAuth.name;
-        custPhoneInput.value = customerAuth.phone;
-        custPhoneInput.readOnly = true;
-        custPhoneInput.classList.add("bg-slate-100", "text-slate-600");
+        if (!custNameInput.value) custNameInput.value = customerAuth.name || "";
+        if (!custPhoneInput.value && customerProfile?.phone) custPhoneInput.value = customerProfile.phone;
+        custPhoneInput.readOnly = false;
+        custPhoneInput.classList.remove("bg-slate-100", "text-slate-600");
       } else {
         verifiedBadge.classList.add("hidden");
         custPhoneInput.readOnly = false;
@@ -2415,7 +2392,7 @@
         renderCart(); return;
       }
       if (isOtpRequired() && !isCustomerVerified()) {
-        showToast("🔒 يرجى تسجيل الدخول برقم الهاتف وتأكيد رمز OTP أولاً");
+        showToast("🔒 يرجى تسجيل الدخول بالبريد أولاً");
         openCustomerAuthModal(true); return;
       }
       const name = document.getElementById("custName").value.trim();
@@ -2484,7 +2461,7 @@
         return;
       }
       if (isOtpRequired() && !isCustomerVerified()) {
-        showToast("🔒 يرجى تسجيل الدخول برقم الهاتف وتأكيد رمز OTP أولاً");
+        showToast("🔒 يرجى تسجيل الدخول بالبريد أولاً");
         openCustomerAuthModal(true);
         return;
       }
@@ -2838,6 +2815,13 @@
       let token = await getAdminIdTokenSilent();
       if (!token) token = await getAdminIdToken();
       if (!token) { closeAdminPanel(); return; }
+      // حساب غير مصرّح له بالإدارة (مثلاً حساب زبون) — امنع الدخول وسجّل الخروج
+      if (!isAuthorizedAdminUid(currentAdminUid())) {
+        clearAdminAuth();
+        closeAdminPanel();
+        showToast("⛔ هذا الحساب ليس لديه صلاحية إدارة");
+        return;
+      }
       registerAdminPush(token);
       applyAdminRoleUI();
       populateAdminSettingsForm();
@@ -3902,16 +3886,23 @@
     // صلاحيات المدراء: المالك (تحكم كامل) مقابل الموظف (الطلبات فقط)
     // =========================================================
     const STORE_OWNER_UID = "amqYWG8SUPQRBL4sK1dnmOvE8zr1";
+    // حسابات الموظفين المصرّح لهم بالدخول للوحة التحكم (غير المالك)
+    const STORE_STAFF_UIDS = ["Cwd2xUB1fHhD2yIwuBVeeQBIMBG3"];
 
     function currentAdminUid() {
       const a = loadAdminAuth();
       return a && a.uid ? a.uid : null;
     }
 
-    // موظف = مسجّل دخول بحساب غير حساب المالك
+    // هل هذا الحساب من حسابات الإدارة المصرّح بها (مالك أو موظف)؟
+    function isAuthorizedAdminUid(uid) {
+      return uid === STORE_OWNER_UID || STORE_STAFF_UIDS.includes(uid);
+    }
+
+    // موظف = مسجّل دخول بحساب إدارة غير حساب المالك
     function isLimitedAdmin() {
       const uid = currentAdminUid();
-      return !!uid && uid !== STORE_OWNER_UID;
+      return isAuthorizedAdminUid(uid) && uid !== STORE_OWNER_UID;
     }
 
     // تخفّي أقسام الإعدادات/الأسعار/المنتجات عن الموظف وتبقيه على الطلبات فقط
@@ -4106,12 +4097,28 @@
       }
     }
 
+    // فتح لوحة التحكم من داخل التطبيق: ضغطة مطوّلة (ثانية ونص) على شعار المتجر
+    function wireAdminLongPress() {
+      const logo = document.getElementById("storeLogoBadge");
+      if (!logo) return;
+      let timer = null;
+      const start = () => { timer = setTimeout(() => { timer = null; openAdminPanel(); }, 1500); };
+      const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+      logo.addEventListener("touchstart", start, { passive: true });
+      logo.addEventListener("touchend", cancel);
+      logo.addEventListener("touchmove", cancel, { passive: true });
+      logo.addEventListener("mousedown", start);
+      logo.addEventListener("mouseup", cancel);
+      logo.addEventListener("mouseleave", cancel);
+    }
+
     // تشغيل المتجر وفحص مسار الإدارة عند تحميل الصفحة وتغير الهاش
     window.addEventListener("hashchange", checkAdminRoute);
     window.addEventListener("DOMContentLoaded", () => {
       loadInitialState();
       applyStoreUI();
       checkAdminRoute();
+      wireAdminLongPress();
       syncFromFirebase(true);
       setInterval(updateStoreOpenBanner, 60000);
       checkChatUnread();
