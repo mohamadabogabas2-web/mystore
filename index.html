@@ -965,7 +965,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.11.07";
+    const STORE_BUILD_VERSION = "2026.12.11.08";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -2594,6 +2594,12 @@
         .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
+    // تأمين قيمة لتوضع داخل سلسلة JS بين علامتي اقتباس مفردتين داخل خاصية onclick
+    function jsStr(s) {
+      return String(s == null ? "" : s)
+        .replace(/\\/g, "\\\\").replace(/'/g, "\\'")
+        .replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
 
     // ===================== محادثة داخل التطبيق (جهة الزبون) =====================
     const CHAT_ID_KEY = "aj_store_chat_id_v1";
@@ -3099,8 +3105,9 @@
         firebaseUrl: document.getElementById("setFirebaseUrl").value.trim().replace(/\/+$/, ""),
         firebaseApiKey: document.getElementById("setFirebaseApiKey").value.trim(),
         requireCustomerOtp: document.getElementById("setRequireCustomerOtp").checked,
-        telegramToken: document.getElementById("setTelegramToken").value.trim(),
-        telegramChatId: document.getElementById("setTelegramChatId").value.trim(),
+        // تيليغرام مُعطّل لأسباب أمنية (التوكن يُكشف في البيانات العامة) — نعتمد إشعارات OneSignal
+        telegramToken: "",
+        telegramChatId: "",
         pushWorkerUrl: document.getElementById("setPushWorkerUrl").value.trim().replace(/\/+$/, "")
       };
       saveLocalState();
@@ -3222,7 +3229,7 @@
       if (!view.length) { list.innerHTML = `<p class="text-center text-xs text-slate-400 py-4 font-bold">لا توجد محادثات مطابقة.</p>`; return; }
       list.innerHTML = view.map(c => {
         const unread = c.storeUnread;
-        return `<button onclick="openAdminChat('${c.id}')" class="w-full text-right bg-white border ${unread ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200'} rounded-xl p-3 space-y-1 hover:bg-slate-50 transition block">
+        return `<button onclick="openAdminChat('${jsStr(c.id)}')" class="w-full text-right bg-white border ${unread ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200'} rounded-xl p-3 space-y-1 hover:bg-slate-50 transition block">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-black text-slate-800 flex items-center gap-1.5">👤 ${escapeHtml(c.name || 'زبون')}${unread ? '<span class="inline-block w-2 h-2 bg-rose-500 rounded-full"></span>' : ''}</span>
             <span class="text-[11px] text-slate-400">${escapeHtml(fmtChatTime(c.lastAt))}</span>
@@ -3441,15 +3448,15 @@
       const o = adminOrders.find(x => x.id === id);
       if (!o) return;
       const rows = (o.items || []).map((it, i) =>
-        `<tr><td>${i + 1}</td><td style="text-align:right">${it.name}${it.option ? ` (${it.option})` : ""}</td><td>${it.qty}</td><td>${formatPrimaryAmount(it.price)}</td><td>${formatPrimaryAmount(it.price * it.qty)}</td></tr>`).join("");
+        `<tr><td>${i + 1}</td><td style="text-align:right">${escapeHtml(it.name)}${it.option ? ` (${escapeHtml(it.option)})` : ""}</td><td>${escapeHtml(it.qty)}</td><td>${formatPrimaryAmount(it.price)}</td><td>${formatPrimaryAmount(it.price * it.qty)}</td></tr>`).join("");
       const store = storeState.settings?.storeName || "المتجر";
       const html = `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>فاتورة ${store}</title>
       <style>body{font-family:Tahoma,Arial;padding:24px;color:#111}h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}th,td{border:1px solid #ccc;padding:7px;text-align:center}th{background:#f1f5f9}.tot{font-size:16px;font-weight:bold;margin-top:12px;text-align:left}.info{margin-top:10px;font-size:13px;line-height:1.9}</style></head>
       <body><h1>🛍️ ${store}</h1><div class="info">
-      <b>التاريخ:</b> ${o.dateText || ""}<br><b>الزبون:</b> ${o.name || ""}<br><b>الهاتف:</b> ${o.phone || ""}<br><b>العنوان:</b> ${o.address || ""}${o.note ? `<br><b>ملاحظة:</b> ${o.note}` : ""}</div>
+      <b>التاريخ:</b> ${escapeHtml(o.dateText || "")}<br><b>الزبون:</b> ${escapeHtml(o.name || "")}<br><b>الهاتف:</b> ${escapeHtml(o.phone || "")}<br><b>العنوان:</b> ${escapeHtml(o.address || "")}${o.note ? `<br><b>ملاحظة:</b> ${escapeHtml(o.note)}` : ""}</div>
       <table><thead><tr><th>#</th><th>المنتج</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>${rows}</tbody></table>
-      ${o.cost ? `<div style="margin-top:10px;font-size:13px;line-height:2;text-align:left">المجموع الفرعي: ${o.cost.subtotal}<br>${o.cost.discount ? `الخصم${o.cost.coupon ? ` (${o.cost.coupon})` : ""}: -${o.cost.discount}<br>` : ""}التوصيل${o.cost.shippingArea ? ` (${o.cost.shippingArea})` : ""}: ${o.cost.shipping}</div>` : ""}
-      <div class="tot">الإجمالي النهائي: ${o.cost ? o.cost.total : (o.total || "")}</div>
+      ${o.cost ? `<div style="margin-top:10px;font-size:13px;line-height:2;text-align:left">المجموع الفرعي: ${escapeHtml(o.cost.subtotal)}<br>${o.cost.discount ? `الخصم${o.cost.coupon ? ` (${escapeHtml(o.cost.coupon)})` : ""}: -${escapeHtml(o.cost.discount)}<br>` : ""}التوصيل${o.cost.shippingArea ? ` (${escapeHtml(o.cost.shippingArea)})` : ""}: ${escapeHtml(o.cost.shipping)}</div>` : ""}
+      <div class="tot">الإجمالي النهائي: ${o.cost ? escapeHtml(o.cost.total) : escapeHtml(o.total || "")}</div>
       </body></html>`;
       const w = window.open("", "_blank");
       if (w) { w.document.write(html); w.document.close(); w.focus(); setTimeout(() => { try { w.print(); } catch (e) {} }, 400); }
@@ -3494,34 +3501,35 @@
       list.innerHTML = view.map(o => {
         const st = o.status || "new";
         const stColor = st === "new" ? "bg-amber-100 text-amber-800" : st === "confirmed" ? "bg-sky-100 text-sky-800" : "bg-emerald-100 text-emerald-800";
-        const itemsHtml = (o.items || []).map(it => `<div class="flex justify-between gap-2"><span>${it.name}${it.option ? ` (${it.option})` : ''} × ${it.qty}</span><span class="text-slate-500">${formatPrimaryAmount(it.price * it.qty)}</span></div>`).join("");
+        const itemsHtml = (o.items || []).map(it => `<div class="flex justify-between gap-2"><span>${escapeHtml(it.name)}${it.option ? ` (${escapeHtml(it.option)})` : ''} × ${escapeHtml(it.qty)}</span><span class="text-slate-500">${formatPrimaryAmount(it.price * it.qty)}</span></div>`).join("");
         const phoneDigits = String(o.phone || "").replace(/[^0-9]/g, "");
+        const oid = jsStr(o.id);
         return `
           <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] font-black px-2 py-0.5 rounded-full ${stColor}">${ORDER_STATUS[st] || st}</span>
-              <span class="text-[11px] text-slate-400">${o.dateText || ''}</span>
+              <span class="text-[11px] text-slate-400">${escapeHtml(o.dateText || '')}</span>
             </div>
-            <div class="text-xs font-bold text-slate-800">👤 ${o.name || ''} · 📱 ${o.phone || ''}</div>
-            <div class="text-[11px] text-slate-600">📍 ${o.address || ''}${o.area ? ` · 🚚 ${o.area}` : ''}</div>
-            ${o.note ? `<div class="text-[11px] text-slate-600">📝 ${o.note}</div>` : ''}
+            <div class="text-xs font-bold text-slate-800">👤 ${escapeHtml(o.name || '')} · 📱 ${escapeHtml(o.phone || '')}</div>
+            <div class="text-[11px] text-slate-600">📍 ${escapeHtml(o.address || '')}${o.area ? ` · 🚚 ${escapeHtml(o.area)}` : ''}</div>
+            ${o.note ? `<div class="text-[11px] text-slate-600">📝 ${escapeHtml(o.note)}</div>` : ''}
             <div class="text-[11px] bg-slate-50 rounded-lg p-2 space-y-0.5">${itemsHtml}</div>
             <div class="text-[11px] text-slate-600 border-t border-slate-100 pt-1.5 mt-1 space-y-0.5">
               ${o.cost ? `
-                <div class="flex justify-between"><span>المجموع الفرعي</span><span>${o.cost.subtotal}</span></div>
-                ${o.cost.discount ? `<div class="flex justify-between text-rose-600"><span>الخصم${o.cost.coupon ? ` (${o.cost.coupon})` : ''}</span><span>-${o.cost.discount}</span></div>` : ''}
-                <div class="flex justify-between"><span>التوصيل${o.cost.shippingArea ? ` (${o.cost.shippingArea})` : ''}</span><span>${o.cost.shipping}</span></div>
+                <div class="flex justify-between"><span>المجموع الفرعي</span><span>${escapeHtml(o.cost.subtotal)}</span></div>
+                ${o.cost.discount ? `<div class="flex justify-between text-rose-600"><span>الخصم${o.cost.coupon ? ` (${escapeHtml(o.cost.coupon)})` : ''}</span><span>-${escapeHtml(o.cost.discount)}</span></div>` : ''}
+                <div class="flex justify-between"><span>التوصيل${o.cost.shippingArea ? ` (${escapeHtml(o.cost.shippingArea)})` : ''}</span><span>${escapeHtml(o.cost.shipping)}</span></div>
               ` : ''}
-              <div class="flex justify-between font-black text-slate-900 text-xs pt-0.5"><span>الإجمالي</span><span>${o.cost ? o.cost.total : (o.total || '')}</span></div>
+              <div class="flex justify-between font-black text-slate-900 text-xs pt-0.5"><span>الإجمالي</span><span>${o.cost ? escapeHtml(o.cost.total) : escapeHtml(o.total || '')}</span></div>
             </div>
             <div class="flex flex-wrap gap-1.5 pt-1">
-              <button onclick="forwardOrderWhatsApp('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">↪️ تحويل لواتساب</button>
+              <button onclick="forwardOrderWhatsApp('${oid}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">↪️ تحويل لواتساب</button>
               ${phoneDigits ? `<a href="https://wa.me/${phoneDigits}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold">📞 واتساب الزبون</a>` : ''}
-              ${phoneDigits ? `<button onclick="sendCustomerInvoice('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-100 text-indigo-700 text-[11px] font-bold">📄 فاتورة للزبون</button>` : ''}
-              ${st !== "confirmed" ? `<button onclick="setOrderStatus('${o.id}','confirmed')" class="px-2.5 py-1.5 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-bold">تأكيد</button>` : ''}
-              ${st !== "done" ? `<button onclick="setOrderStatus('${o.id}','done')" class="px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-bold">تم التسليم</button>` : ''}
-              <button onclick="printInvoice('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">🖨️ فاتورة</button>
-              ${isLimitedAdmin() ? '' : `<button onclick="deleteAdminOrder('${o.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-bold">حذف</button>`}
+              ${phoneDigits ? `<button onclick="sendCustomerInvoice('${oid}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-100 text-indigo-700 text-[11px] font-bold">📄 فاتورة للزبون</button>` : ''}
+              ${st !== "confirmed" ? `<button onclick="setOrderStatus('${oid}','confirmed')" class="px-2.5 py-1.5 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-bold">تأكيد</button>` : ''}
+              ${st !== "done" ? `<button onclick="setOrderStatus('${oid}','done')" class="px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-bold">تم التسليم</button>` : ''}
+              <button onclick="printInvoice('${oid}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">🖨️ فاتورة</button>
+              ${isLimitedAdmin() ? '' : `<button onclick="deleteAdminOrder('${oid}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-bold">حذف</button>`}
             </div>
           </div>`;
       }).join("");
@@ -4054,6 +4062,8 @@
           authQuery = `?auth=${encodeURIComponent(token)}`;
         }
         storeState.buildVersion = String(Date.now());
+        // إزالة توكن تيليغرام من البيانات العامة نهائياً (كان يُكشف للجميع)
+        if (storeState.settings) { delete storeState.settings.telegramToken; delete storeState.settings.telegramChatId; }
         const res = await fetch(`${fbUrl}/storeData.json${authQuery}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
