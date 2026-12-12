@@ -46,6 +46,7 @@
     .pcard { background:var(--surface); border:1px solid var(--line); border-radius:22px; padding:10px; position:relative; box-shadow:0 6px 16px rgba(30,36,31,.05); transition:transform .2s, box-shadow .2s; }
     .pcard:hover { transform:translateY(-3px); box-shadow:0 14px 26px -12px rgba(18,113,78,.22); }
     .ptile { height:116px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:46px; position:relative; overflow:hidden; background-size:cover; background-position:center; }
+    .ptile-photo { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; }
     .padd { width:40px; height:40px; border-radius:13px; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:700; box-shadow:0 7px 14px rgba(18,113,78,.3); flex-shrink:0; }
     /* الشريط السفلي */
     #bottomNav { background: rgba(255,255,255,.92) !important; backdrop-filter: blur(12px); border-top:1px solid var(--line) !important; box-shadow:0 -4px 20px rgba(30,36,31,.06) !important; }
@@ -992,7 +993,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.12.04";
+    const STORE_BUILD_VERSION = "2026.12.12.05";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -1793,8 +1794,33 @@
         `${texts}</svg>`;
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
+    // ===== نظام صور المنتجات: صورة الباركود (صورك) ثم شكل الصنف =====
+    // مجلد صورك على GitHub: ضع ملف باسم الباركود مثل 6291104089761.jpg داخل مجلد product-images
+    const PRODUCT_IMAGES_BASE = "product-images/";
+    // صور Open Food Facts غير مناسبة لمتجر محلي → نتجاهلها ونستخدم شكل الصنف أو صورتك
+    function isUnsuitableImage(u){ return /openfoodfacts\.org/i.test(String(u || "")); }
+    // صورة يدوية وضعها الأدمن في خانة رابط الصورة (ونتجاهل روابط OFF)
+    function manualProductImage(p){
+      const u = (p && p.image) ? String(p.image).trim() : "";
+      return (u && !isUnsuitableImage(u)) ? u : "";
+    }
+    // رابط صورة الباركود من مجلد صورك (jpg)
+    function barcodePhotoUrl(p){
+      const bc = (p && p.barcode != null) ? String(p.barcode).trim() : "";
+      return /^[0-9]{4,}$/.test(bc) ? (PRODUCT_IMAGES_BASE + bc + ".jpg") : "";
+    }
+    // أفضل صورة حقيقية (يدوية ثم صورة الباركود)؛ فارغ = استخدم شكل الصنف
+    function realProductImage(p){
+      return manualProductImage(p) || barcodePhotoUrl(p) || "";
+    }
     function productImage(p) {
-      return (p && p.image) ? p.image : placeholderImage(p);
+      return realProductImage(p) || placeholderImage(p);
+    }
+    // إذا فشل تحميل صورة الباركود (لسا ما رفعتها) نرجع لشكل الصنف
+    function productImgFallback(el, id){
+      el.onerror = null;
+      const p = (storeState.products || []).find(x => x.id === id) || null;
+      el.src = placeholderImage(p);
     }
 
     // منتج منشور للزبائن فقط إذا كان له سعر أكبر من صفر؛ المنتجات بلا سعر تبقى مخفية (مسودّة) حتى تسعّرها
@@ -1863,16 +1889,14 @@
       grid.innerHTML = list.map(p => {
         const isFav = favorites.includes(p.id);
         const soldOut = isOutOfStock(p);
-        const hasImg = !!(p && p.image);
         const emoji = catStyle(p.category)[1];
-        const tileStyle = hasImg
-          ? `background-image:url('${String(p.image).replace(/'/g, "%27")}')`
-          : `background:${catTint(p.category)}`;
+        const photo = realProductImage(p);
         return `
           <div class="pcard pop-in ${soldOut ? 'opacity-70' : ''}">
-            <div class="ptile cursor-pointer ${soldOut ? 'grayscale' : ''}" style="${tileStyle}" onclick="openProductModal('${p.id}')">
-              ${hasImg ? '' : `<span>${emoji}</span>`}
-              <button onclick="event.stopPropagation(); toggleFavorite('${p.id}')" class="absolute top-2 left-2 w-8 h-8 rounded-xl bg-white/85 flex items-center justify-center text-sm shadow-sm">${isFav ? '❤️' : '🤍'}</button>
+            <div class="ptile cursor-pointer ${soldOut ? 'grayscale' : ''}" style="background:${catTint(p.category)}" onclick="openProductModal('${p.id}')">
+              <span>${emoji}</span>
+              ${photo ? `<img src="${photo}" loading="lazy" alt="" class="ptile-photo" onerror="this.remove()" />` : ``}
+              <button onclick="event.stopPropagation(); toggleFavorite('${p.id}')" class="absolute top-2 left-2 w-8 h-8 rounded-xl bg-white/85 flex items-center justify-center text-sm shadow-sm" style="z-index:2">${isFav ? '❤️' : '🤍'}</button>
               <span class="absolute bottom-2 right-2 bg-white/90 text-[9.5px] font-extrabold text-slate-600 px-2 py-0.5 rounded-lg">${p.category || 'عام'}</span>
               ${p.featured ? '<span class="absolute top-2 right-2 bg-amber-400 text-slate-900 text-[9px] font-black px-2 py-0.5 rounded-lg shadow">مميز</span>' : ''}
               ${soldOut ? '<span class="absolute inset-0 flex items-center justify-center bg-black/35 text-white text-xs font-black">نفدت الكمية</span>' : ''}
@@ -1905,7 +1929,9 @@
       const p = (storeState.products || []).find(item => item.id === id);
       if (!p) return;
 
-      document.getElementById("modalProductImg").src = productImage(p);
+      const _mImg = document.getElementById("modalProductImg");
+      _mImg.onerror = function(){ this.onerror = null; this.src = placeholderImage(p); };
+      _mImg.src = productImage(p);
       document.getElementById("modalProductCategory").textContent = p.category || "عام";
       document.getElementById("modalProductName").textContent = p.name;
       document.getElementById("modalProductPrice").textContent = formatPrimaryAmount(p.price);
@@ -2009,7 +2035,7 @@
       section.classList.remove("hidden");
       grid.innerHTML = related.map(r => `
         <div onclick="openProductModal('${r.id}')" class="cursor-pointer bg-slate-50 rounded-xl p-2 border border-slate-200 text-center">
-          <img src="${productImage(r)}" class="w-full h-14 object-cover rounded-lg mb-1" />
+          <img src="${productImage(r)}" loading="lazy" onerror="productImgFallback(this,'${r.id}')" class="w-full h-14 object-cover rounded-lg mb-1" />
           <div class="text-[11px] font-bold truncate">${r.name}</div>
           <div class="text-[11px] font-black text-emerald-600">${formatPrimaryAmount(r.price)}</div>
           ${isSecondaryActive() ? `<div class="text-[10px] font-bold text-amber-700">${formatSecondaryAmount(r.price)}</div>` : ''}
@@ -3837,7 +3863,7 @@
       container.innerHTML = list.map(p => `
         <div class="flex items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
           <div class="flex items-center gap-3">
-            <img src="${productImage(p)}" class="w-12 h-12 rounded-lg object-cover bg-slate-100" />
+            <img src="${productImage(p)}" loading="lazy" onerror="productImgFallback(this,'${p.id}')" class="w-12 h-12 rounded-lg object-cover bg-slate-100" />
             <div>
               <div class="font-extrabold text-xs sm:text-sm">${p.name}</div>
               <div class="text-xs text-slate-500">
