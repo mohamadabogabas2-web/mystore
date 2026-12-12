@@ -965,7 +965,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.12.01";
+    const STORE_BUILD_VERSION = "2026.12.12.02";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -1493,6 +1493,15 @@
         openAppInstallModal();
         return;
       }
+      // داخل تطبيق Median: الـWebView ما بينزّل ملفات APK عبر رابط عادي،
+      // فنستخدم جسر Median الأصلي للتنزيل (ويعرض "فتح/تثبيت" بعد الانتهاء)
+      try {
+        if (window.median && median.share && typeof median.share.downloadFile === "function") {
+          median.share.downloadFile({ url: info.directUrl, open: true });
+          showToast("⬇️ جارٍ تنزيل التطبيق...");
+          return;
+        }
+      } catch (e) {}
       navigateToDownloadUrl(info.directUrl);
     }
 
