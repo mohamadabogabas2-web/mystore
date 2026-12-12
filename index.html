@@ -532,6 +532,32 @@
     </div>
   </div>
 
+  <!-- نافذة تعديل الطلب (لكل حسابات الإدارة) -->
+  <div id="editOrderModal" class="hidden fixed inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between p-4 border-b border-slate-100 sticky top-0 bg-white z-10">
+        <h3 class="font-black text-base text-slate-900">✎ تعديل الطلب</h3>
+        <button onclick="closeEditOrder()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <input id="editOrderName" placeholder="اسم الزبون" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <input id="editOrderPhone" dir="ltr" placeholder="رقم الهاتف" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <input id="editOrderAddress" placeholder="العنوان" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <input id="editOrderNote" placeholder="ملاحظة (اختياري)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <div class="text-xs font-black text-slate-700 pt-1">الأصناف (عدّل الكمية أو احذف صنف):</div>
+        <div id="editOrderItems" class="space-y-2"></div>
+        <div class="flex items-center justify-between border-t border-slate-100 pt-3">
+          <span class="text-sm font-black text-slate-900">الإجمالي:</span>
+          <span id="editOrderTotalLabel" class="text-sm font-black text-emerald-700"></span>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button onclick="saveEditOrder()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black">💾 حفظ التعديل</button>
+          <button onclick="closeEditOrder()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">إلغاء</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ========================================================= -->
   <!-- لوحة الإدارة المخفية (تُفتح فقط عبر #admin أو ?admin=1)   -->
   <!-- ========================================================= -->
@@ -684,6 +710,7 @@
           <button data-f="new" onclick="setOrderFilter('new')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600">🆕 جديد</button>
           <button data-f="confirmed" onclick="setOrderFilter('confirmed')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600">✅ مؤكد</button>
           <button data-f="done" onclick="setOrderFilter('done')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600">📦 تم</button>
+          <button data-f="rejected" onclick="setOrderFilter('rejected')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600">✖ مرفوض</button>
         </div>
         <input type="search" id="adminOrderSearch" oninput="renderAdminOrders()" placeholder="🔍 بحث باسم الزبون أو رقمه..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
         <div id="adminOrdersList" class="space-y-3"></div>
@@ -965,7 +992,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.12.03";
+    const STORE_BUILD_VERSION = "2026.12.12.04";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -2543,7 +2570,7 @@
     }
 
     function statusBadgeClass(st) {
-      return st === "new" ? "bg-amber-100 text-amber-800" : st === "confirmed" ? "bg-sky-100 text-sky-800" : st === "done" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600";
+      return st === "new" ? "bg-amber-100 text-amber-800" : st === "confirmed" ? "bg-sky-100 text-sky-800" : st === "done" ? "bg-emerald-100 text-emerald-800" : st === "rejected" ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-600";
     }
 
     async function openCustomerOrdersModal() {
@@ -3487,7 +3514,7 @@
       if (w) { w.document.write(html); w.document.close(); w.focus(); setTimeout(() => { try { w.print(); } catch (e) {} }, 400); }
     }
 
-    const ORDER_STATUS = { "new": "🆕 جديد", "confirmed": "✅ مؤكد", "done": "📦 تم التسليم" };
+    const ORDER_STATUS = { "new": "🆕 جديد", "confirmed": "✅ مؤكد", "done": "📦 تم التسليم", "rejected": "✖ مرفوض" };
 
     async function loadAdminOrders() {
       const msg = document.getElementById("adminOrdersMsg");
@@ -3525,7 +3552,7 @@
       if (!view.length) { list.innerHTML = `<p class="text-center text-xs text-slate-400 py-4 font-bold">لا توجد طلبات مطابقة.</p>`; return; }
       list.innerHTML = view.map(o => {
         const st = o.status || "new";
-        const stColor = st === "new" ? "bg-amber-100 text-amber-800" : st === "confirmed" ? "bg-sky-100 text-sky-800" : "bg-emerald-100 text-emerald-800";
+        const stColor = st === "new" ? "bg-amber-100 text-amber-800" : st === "confirmed" ? "bg-sky-100 text-sky-800" : st === "rejected" ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-800";
         const itemsHtml = (o.items || []).map(it => `<div class="flex justify-between gap-2"><span>${escapeHtml(it.name)}${it.option ? ` (${escapeHtml(it.option)})` : ''} × ${escapeHtml(it.qty)}</span><span class="text-slate-500">${formatPrimaryAmount(it.price * it.qty)}</span></div>`).join("");
         const phoneDigits = String(o.phone || "").replace(/[^0-9]/g, "");
         const oid = jsStr(o.id);
@@ -3553,8 +3580,10 @@
               ${phoneDigits ? `<button onclick="sendCustomerInvoice('${oid}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-100 text-indigo-700 text-[11px] font-bold">📄 فاتورة للزبون</button>` : ''}
               ${st !== "confirmed" ? `<button onclick="setOrderStatus('${oid}','confirmed')" class="px-2.5 py-1.5 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-bold">تأكيد</button>` : ''}
               ${st !== "done" ? `<button onclick="setOrderStatus('${oid}','done')" class="px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-bold">تم التسليم</button>` : ''}
+              <button onclick="openEditOrder('${oid}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold">✎ تعديل</button>
+              ${st !== "rejected" ? `<button onclick="rejectAdminOrder('${oid}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-bold">✖ رفض</button>` : ''}
               <button onclick="printInvoice('${oid}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">🖨️ فاتورة</button>
-              ${isLimitedAdmin() ? '' : `<button onclick="deleteAdminOrder('${oid}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-bold">حذف</button>`}
+              ${isLimitedAdmin() ? '' : `<button onclick="deleteAdminOrder('${oid}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">حذف</button>`}
             </div>
           </div>`;
       }).join("");
@@ -3609,6 +3638,105 @@
         renderAdminOrders();
         showToast("تم حذف الطلب");
       } catch (e) { showToast("❌ تعذّر الحذف"); }
+    }
+
+    // ===== رفض الطلب =====
+    async function rejectAdminOrder(id) {
+      if (!confirm("رفض هذا الطلب؟")) return;
+      await setOrderStatus(id, "rejected");
+    }
+
+    // ===== تعديل الطلب =====
+    let editingOrderId = null;
+    function editOrderItemsArray(o) {
+      const raw = (o && o.items) || [];
+      return Array.isArray(raw) ? raw.slice() : Object.values(raw);
+    }
+    function parseAmountNum(str) {
+      const m = String(str == null ? "" : str).replace(/,/g, "").match(/[\d.]+/);
+      return m ? parseFloat(m[0]) : 0;
+    }
+    function renderEditOrderItems(o) {
+      const items = editOrderItemsArray(o);
+      const box = document.getElementById("editOrderItems");
+      box.innerHTML = items.map((it, i) => `
+        <div class="flex items-center gap-2 bg-slate-50 rounded-lg p-2" data-i="${i}" data-price="${Number(it.price) || 0}">
+          <div class="flex-1 text-xs font-bold text-slate-800">${escapeHtml(it.name || "")}${it.option ? ` <span class="text-amber-600">(${escapeHtml(it.option)})</span>` : ""}</div>
+          <input type="number" min="0" value="${Number(it.qty) || 0}" oninput="updateEditOrderTotal()" class="editOrderQty w-16 px-2 py-1 rounded-lg border border-slate-300 text-sm text-center" />
+          <button type="button" onclick="this.closest('[data-i]').remove(); updateEditOrderTotal();" class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 font-black shrink-0">✕</button>
+        </div>`).join("") || `<p class="text-xs text-slate-400">لا توجد أصناف</p>`;
+    }
+    function editOrderTotals() {
+      let subtotal = 0;
+      document.querySelectorAll("#editOrderItems [data-i]").forEach(row => {
+        const price = Number(row.getAttribute("data-price")) || 0;
+        const qty = Number(row.querySelector(".editOrderQty").value) || 0;
+        subtotal += price * qty;
+      });
+      const o = adminOrders.find(x => x.id === editingOrderId) || {};
+      const shipping = parseAmountNum(o.cost && o.cost.shipping);
+      const discount = parseAmountNum(o.cost && o.cost.discount);
+      const total = Math.max(0, subtotal + shipping - discount);
+      return { subtotal, shipping, discount, total };
+    }
+    function updateEditOrderTotal() {
+      document.getElementById("editOrderTotalLabel").textContent = formatPrimaryAmount(editOrderTotals().total);
+    }
+    function openEditOrder(id) {
+      const o = adminOrders.find(x => x.id === id);
+      if (!o) { showToast("تعذّر إيجاد الطلب"); return; }
+      editingOrderId = id;
+      document.getElementById("editOrderName").value = o.name || "";
+      document.getElementById("editOrderPhone").value = o.phone || "";
+      document.getElementById("editOrderAddress").value = o.address || "";
+      document.getElementById("editOrderNote").value = o.note || "";
+      renderEditOrderItems(o);
+      updateEditOrderTotal();
+      document.getElementById("editOrderModal").classList.remove("hidden");
+    }
+    function closeEditOrder() {
+      document.getElementById("editOrderModal").classList.add("hidden");
+      editingOrderId = null;
+    }
+    async function saveEditOrder() {
+      if (!editingOrderId) return;
+      const o = adminOrders.find(x => x.id === editingOrderId);
+      if (!o) return;
+      const name = document.getElementById("editOrderName").value.trim();
+      const phone = document.getElementById("editOrderPhone").value.trim();
+      const address = document.getElementById("editOrderAddress").value.trim();
+      const note = document.getElementById("editOrderNote").value.trim();
+      if (!name || !phone) { showToast("⚠️ الاسم والهاتف مطلوبين"); return; }
+      const srcItems = editOrderItemsArray(o);
+      const newItems = [];
+      document.querySelectorAll("#editOrderItems [data-i]").forEach(row => {
+        const idx = Number(row.getAttribute("data-i"));
+        const qty = Number(row.querySelector(".editOrderQty").value) || 0;
+        if (qty <= 0) return;
+        const base = srcItems[idx] || {};
+        newItems.push({ id: base.id || "", name: base.name || "", option: base.option || "", qty: qty, price: Number(base.price) || 0, barcode: base.barcode || "" });
+      });
+      if (!newItems.length) { showToast("⚠️ لازم يبقى صنف واحد على الأقل"); return; }
+      const t = editOrderTotals();
+      const sec = isSecondaryActive();
+      const fmt = n => sec ? `${formatPrimaryAmount(n)} (${formatSecondaryAmount(n)})` : formatPrimaryAmount(n);
+      const cost = Object.assign({}, o.cost || {}, { subtotal: fmt(t.subtotal), total: fmt(t.total) });
+      ["shipping", "shippingArea", "discount", "coupon"].forEach(k => { cost[k] = String(cost[k] == null ? "" : cost[k]); });
+      const totalText = fmt(t.total);
+      const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
+      const token = await getAdminIdToken();
+      if (!token) return;
+      try {
+        const res = await fetch(`${fbUrl}/orders/${editingOrderId}.json?auth=${encodeURIComponent(token)}`, {
+          method: "PATCH", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, phone, address, note, items: newItems, cost, total: totalText })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        Object.assign(o, { name, phone, address, note, items: newItems, cost, total: totalText });
+        renderAdminOrders();
+        closeEditOrder();
+        showToast("✅ تم تعديل الطلب");
+      } catch (e) { showToast("❌ تعذّر حفظ التعديل"); }
     }
 
     function handleCatalogImport(event) {
