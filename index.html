@@ -12,6 +12,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- Google Identity Services (لزر غوغل في المتصفح؛ داخل التطبيق يستعمل إضافة Median) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root{
       --cream:#F6F1E8; --surface:#ffffff; --ink:#1E241F; --muted:#8A8577;
@@ -529,6 +531,15 @@
         <button type="button" id="authSubmitBtn" onclick="customerAuthSubmit()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shadow">
           دخول
         </button>
+        <div class="flex items-center gap-2 my-1">
+          <div class="flex-1 h-px bg-slate-200"></div>
+          <span class="text-[10px] font-bold text-slate-400">أو</span>
+          <div class="flex-1 h-px bg-slate-200"></div>
+        </div>
+        <button type="button" id="googleLoginBtn" onclick="startGoogleLogin()" class="w-full py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-black shadow-sm flex items-center justify-center gap-2">
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+          الدخول بحساب غوغل
+        </button>
       </div>
     </div>
   </div>
@@ -993,7 +1004,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.12.05";
+    const STORE_BUILD_VERSION = "2026.12.12.07";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -1010,6 +1021,9 @@
     let customerProfile = null;
     let pendingOtpSession = null;
     let returnToCartAfterAuth = false;
+    // ===== دخول غوغل: ضع هنا Google Web Client ID لتفعيل الزر في المتصفح =====
+    // (داخل التطبيق Median يشتغل عبر الإضافة الأصلية ولا يحتاج هذا الحقل)
+    const GOOGLE_WEB_CLIENT_ID = "246142822151-gqu8aijlb02hdpl230rtp0t50ljm11kr.apps.googleusercontent.com";
     let selectedCategory = "الكل";
     let showOnlyFavorites = false;
     let activeCoupon = null;
@@ -1296,6 +1310,88 @@
         showAuthError(customerAuthErrorText(err.message));
       } finally {
         btn.disabled = false;
+      }
+    }
+
+    // ===== تسجيل الدخول بحساب غوغل =====
+    function isMedianApp(){
+      try { return !!(window.median) || /median/i.test(navigator.userAgent || ""); } catch(e){ return false; }
+    }
+    // داخل التطبيق: إضافة Median الأصلية. بالمتصفح: Google Identity Services
+    function startGoogleLogin(){
+      const btn = document.getElementById("googleLoginBtn");
+      if (btn) btn.disabled = true;
+      document.getElementById("authError").classList.add("hidden");
+      try {
+        if (isMedianApp() && window.median && median.socialLogin && median.socialLogin.google) {
+          median.socialLogin.google.login({ callback: "googleLoginCallback" });
+          return; // يعاد تفعيل الزر داخل الكولباك
+        }
+        if (!GOOGLE_WEB_CLIENT_ID) { showAuthError("دخول غوغل غير مفعّل بعد"); if (btn) btn.disabled = false; return; }
+        if (!(window.google && google.accounts && google.accounts.id)) {
+          showAuthError("تعذّر تحميل خدمة غوغل، جرّب لاحقاً"); if (btn) btn.disabled = false; return;
+        }
+        google.accounts.id.initialize({ client_id: GOOGLE_WEB_CLIENT_ID, callback: handleGoogleCredential, auto_select: false });
+        google.accounts.id.prompt();
+        if (btn) btn.disabled = false;
+      } catch(e){
+        showAuthError("تعذّر بدء الدخول بغوغل"); if (btn) btn.disabled = false;
+      }
+    }
+    // كولباك إضافة Median الأصلية (تستدعيه باسمه كنص)
+    window.googleLoginCallback = function(result){
+      const btn = document.getElementById("googleLoginBtn");
+      if (btn) btn.disabled = false;
+      if (result && result.idToken) { finishGoogleLogin(result.idToken); }
+      else { showAuthError(result && result.error ? "تعذّر الدخول بغوغل" : "تم الإلغاء"); }
+    };
+    // كولباك المتصفح
+    function handleGoogleCredential(resp){
+      if (resp && resp.credential) finishGoogleLogin(resp.credential);
+      else showAuthError("تعذّر الدخول بغوغل");
+    }
+    // تبادل توكن غوغل مع Firebase ثم إنشاء/دخول الحساب (نفس شكل customerAuth)
+    async function finishGoogleLogin(googleIdToken){
+      const apiKey = getFirebaseApiKey();
+      if (!apiKey) { showAuthError("خدمة الحساب غير متاحة حالياً"); return; }
+      const btn = document.getElementById("googleLoginBtn");
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            postBody: "id_token=" + encodeURIComponent(googleIdToken) + "&providerId=google.com",
+            requestUri: (location && location.origin) ? location.origin : "http://localhost",
+            returnSecureToken: true,
+            returnIdpCredential: true
+          })
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d?.error?.message || ("HTTP " + res.status));
+        const gName = d.displayName || d.fullName || (d.email ? d.email.split("@")[0] : "زبون");
+        customerAuth = {
+          name: (customerAuth && customerAuth.name) ? customerAuth.name : gName,
+          email: d.email || "",
+          uid: d.localId,
+          idToken: d.idToken,
+          refreshToken: d.refreshToken,
+          verified: true,
+          verifiedAt: Date.now(),
+          provider: "google"
+        };
+        localStorage.setItem(CUSTOMER_AUTH_KEY, JSON.stringify(customerAuth));
+        customerProfile = Object.assign({}, customerProfile || {}, { name: customerAuth.name });
+        localStorage.setItem(CUSTOMER_PROFILE_KEY, JSON.stringify(customerProfile));
+        updateCustomerAuthUI();
+        closeCustomerAuthModal();
+        showToast("✅ تم تسجيل الدخول بحساب غوغل!");
+        if (returnToCartAfterAuth || !document.getElementById("cartModal").classList.contains("hidden")) {
+          renderCart();
+        }
+      } catch(err){
+        showAuthError(customerAuthErrorText(err.message));
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
