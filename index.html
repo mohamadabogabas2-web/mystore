@@ -965,7 +965,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.12.02";
+    const STORE_BUILD_VERSION = "2026.12.12.03";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -1493,15 +1493,31 @@
         openAppInstallModal();
         return;
       }
-      // داخل تطبيق Median: الـWebView ما بينزّل ملفات APK عبر رابط عادي،
-      // فنستخدم جسر Median الأصلي للتنزيل (ويعرض "فتح/تثبيت" بعد الانتهاء)
-      try {
-        if (window.median && median.share && typeof median.share.downloadFile === "function") {
-          median.share.downloadFile({ url: info.directUrl, open: true });
-          showToast("⬇️ جارٍ تنزيل التطبيق...");
+      // داخل تطبيق Median: الـWebView ما بينزّل APK عبر رابط عادي.
+      // الأضمن فتح الرابط بالمتصفح الخارجي للهاتف (بينزّل ويثبّت الـAPK)، مع بدائل.
+      if (window.median) {
+        // 1) فتح بالمتصفح الخارجي عبر جسر Median
+        try {
+          if (median.window && typeof median.window.open === "function") {
+            median.window.open(info.directUrl, "external");
+            showToast("⬇️ فتحنا رابط التحميل بالمتصفح...");
+            return;
+          }
+        } catch (e) {}
+        // 2) بروتوكول Median مباشرة (يعمل حتى لو كائن الجسر غير جاهز)
+        try {
+          window.location.href = "median://window/open?url=" + encodeURIComponent(info.directUrl) + "&mode=external";
           return;
-        }
-      } catch (e) {}
+        } catch (e) {}
+        // 3) أمر التنزيل الأصلي كحل أخير
+        try {
+          if (median.share && typeof median.share.downloadFile === "function") {
+            median.share.downloadFile({ url: info.directUrl, open: true });
+            showToast("⬇️ جارٍ تنزيل التطبيق...");
+            return;
+          }
+        } catch (e) {}
+      }
       navigateToDownloadUrl(info.directUrl);
     }
 
