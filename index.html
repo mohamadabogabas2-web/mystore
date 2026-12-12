@@ -380,6 +380,28 @@
         </div>
       </div>
 
+      <!-- طريقة الدفع -->
+      <div id="paymentSection" class="space-y-2 border-t border-slate-100 pt-3">
+        <h4 class="text-xs font-black text-slate-700">طريقة الدفع:</h4>
+        <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer text-sm font-bold">
+          <input type="radio" name="payMethod" value="cash" checked onchange="onPaymentMethodChange()" class="w-4 h-4 accent-emerald-600" />
+          <span>💵 كاش عند الاستلام</span>
+        </label>
+        <label id="payShamLabel" class="hidden items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer text-sm font-bold">
+          <input type="radio" name="payMethod" value="sham" onchange="onPaymentMethodChange()" class="w-4 h-4 accent-emerald-600" />
+          <span>📱 شام كاش</span>
+        </label>
+        <div id="shamCashBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2 text-xs">
+          <p class="font-extrabold text-emerald-900">حوّل المبلغ على حساب شام كاش:</p>
+          <div class="flex items-center gap-2">
+            <span id="shamCashNumberDisplay" dir="ltr" class="flex-1 font-black text-emerald-800 bg-white rounded-lg px-2 py-1.5 text-center select-all"></span>
+            <button type="button" onclick="copyShamCashNumber()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold shrink-0">نسخ</button>
+          </div>
+          <input type="text" id="custShamRef" placeholder="رقم عملية التحويل (اختياري)" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-sm focus:outline-none" />
+          <p class="text-[11px] text-emerald-700">بعد التحويل أرسل الطلب، وسنؤكّده عند استلام الحوالة.</p>
+        </div>
+      </div>
+
       <!-- ملخص الحساب -->
       <div class="bg-slate-50 rounded-xl p-3 space-y-1 text-xs font-bold">
         <div class="flex justify-between text-slate-600">
@@ -869,6 +891,14 @@
             <label class="block text-xs font-bold text-slate-700 mb-1">شريط الإعلان العلوي:</label>
             <input type="text" id="setAnnouncement" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
+          <div class="sm:col-span-2 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+            <label class="flex items-center gap-2 text-xs font-black text-emerald-900 mb-1.5">
+              <input type="checkbox" id="setShamCashEnabled" class="w-4 h-4 accent-emerald-600" />
+              💳 تفعيل الدفع عبر شام كاش
+            </label>
+            <input type="text" id="setShamCashNumber" dir="ltr" placeholder="رقم حساب شام كاش لاستلام الدفعات" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white text-sm" />
+            <p class="text-[11px] text-emerald-700 mt-1">يظهر هذا الرقم للزبون عند اختيار شام كاش ليحوّل عليه. «كاش عند الاستلام» مفعّل دائماً.</p>
+          </div>
         </div>
 
         <!-- إعدادات العملة الثانوية (الليرة السورية الجديدة) -->
@@ -1006,7 +1036,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.12.09";
+    const STORE_BUILD_VERSION = "2026.12.13.01";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -2220,7 +2250,39 @@
     function openCartModal() {
       populateCheckoutAreas();
       renderCart();
+      setupPaymentOptions();
       document.getElementById("cartModal").classList.remove("hidden");
+    }
+
+    // ===== طرق الدفع =====
+    function getSelectedPaymentMethod(){
+      const r = document.querySelector('input[name="payMethod"]:checked');
+      return r ? r.value : "cash";
+    }
+    function setupPaymentOptions(){
+      const s = storeState.settings || {};
+      const shamOn = !!s.shamCashEnabled && !!String(s.shamCashNumber || "").trim();
+      const label = document.getElementById("payShamLabel");
+      const disp = document.getElementById("shamCashNumberDisplay");
+      if (disp) disp.textContent = String(s.shamCashNumber || "").trim();
+      if (label){
+        if (shamOn){ label.classList.remove("hidden"); label.classList.add("flex"); }
+        else {
+          label.classList.add("hidden"); label.classList.remove("flex");
+          const cash = document.querySelector('input[name="payMethod"][value="cash"]');
+          if (cash) cash.checked = true;
+        }
+      }
+      onPaymentMethodChange();
+    }
+    function onPaymentMethodChange(){
+      const box = document.getElementById("shamCashBox");
+      if (box) box.classList.toggle("hidden", getSelectedPaymentMethod() !== "sham");
+    }
+    function copyShamCashNumber(){
+      const n = String(storeState.settings?.shamCashNumber || "").trim();
+      if (!n) return;
+      try { navigator.clipboard.writeText(n); showToast("✅ تم نسخ الرقم"); } catch(e){}
     }
 
     function closeCartModal() {
@@ -2542,6 +2604,14 @@
         ? `${totalPrimary} (${document.getElementById("cartTotalSecondary").textContent})`
         : totalPrimary;
       const areaName = document.getElementById("custArea")?.value || "";
+      const payMethod = getSelectedPaymentMethod();
+      const shamRef = (document.getElementById("custShamRef")?.value || "").trim();
+      const payment = {
+        method: payMethod,
+        label: payMethod === "sham" ? "شام كاش" : "كاش عند الاستلام",
+        ref: payMethod === "sham" ? shamRef : "",
+        account: payMethod === "sham" ? String(storeState.settings?.shamCashNumber || "").trim() : ""
+      };
       const cost = {
         subtotal: fmt(lastCartSubtotal),
         shipping: lastCartShipping > 0 ? fmt(lastCartShipping) : "مجاني",
@@ -2555,6 +2625,7 @@
         dateText: new Date().toLocaleString("ar-EG"),
         name, phone, address, note,
         area: areaName,
+        payment,
         items,
         cost,
         total: totalText,
@@ -2578,6 +2649,7 @@
       return `🛍️ *طلب من ${o.store || 'المتجر'}*\n\n` +
         `👤 *الاسم:* ${o.name}\n📱 *الهاتف:* ${o.phone}\n📍 *العنوان:* ${o.address}\n` +
         (o.note ? `📝 *ملاحظة:* ${o.note}\n` : '') +
+        (o.payment ? `💳 *الدفع:* ${o.payment.label}${o.payment.ref ? ` (إشعار: ${o.payment.ref})` : ''}${o.payment.method === 'sham' && o.payment.account ? `\n📲 شام كاش: ${o.payment.account}` : ''}\n` : '') +
         `\n📦 *المنتجات:*\n${itemsText}\n\n${orderCostLines(o)}`;
     }
 
@@ -3279,6 +3351,8 @@
       document.getElementById("setTelegramToken").value = s.telegramToken || "";
       document.getElementById("setTelegramChatId").value = s.telegramChatId || "";
       document.getElementById("setPushWorkerUrl").value = s.pushWorkerUrl || "";
+      document.getElementById("setShamCashEnabled").checked = !!s.shamCashEnabled;
+      document.getElementById("setShamCashNumber").value = s.shamCashNumber || "";
       updateDetectedPlatformPreview();
     }
 
@@ -3320,6 +3394,8 @@
         firebaseUrl: document.getElementById("setFirebaseUrl").value.trim().replace(/\/+$/, ""),
         firebaseApiKey: document.getElementById("setFirebaseApiKey").value.trim(),
         requireCustomerOtp: document.getElementById("setRequireCustomerOtp").checked,
+        shamCashEnabled: document.getElementById("setShamCashEnabled").checked,
+        shamCashNumber: document.getElementById("setShamCashNumber").value.trim(),
         // تيليغرام مُعطّل لأسباب أمنية (التوكن يُكشف في البيانات العامة) — نعتمد إشعارات OneSignal
         telegramToken: "",
         telegramChatId: "",
@@ -3728,6 +3804,7 @@
             <div class="text-xs font-bold text-slate-800">👤 ${escapeHtml(o.name || '')} · 📱 ${escapeHtml(o.phone || '')}</div>
             <div class="text-[11px] text-slate-600">📍 ${escapeHtml(o.address || '')}${o.area ? ` · 🚚 ${escapeHtml(o.area)}` : ''}</div>
             ${o.note ? `<div class="text-[11px] text-slate-600">📝 ${escapeHtml(o.note)}</div>` : ''}
+            ${o.payment ? `<div class="text-[11px] font-bold ${o.payment.method === 'sham' ? 'text-emerald-700' : 'text-slate-700'}">💳 ${escapeHtml(o.payment.label || '')}${o.payment.ref ? ` · إشعار: ${escapeHtml(o.payment.ref)}` : ''}${o.payment.method === 'sham' && o.payment.account ? ` · حساب: ${escapeHtml(o.payment.account)}` : ''}</div>` : ''}
             <div class="text-[11px] bg-slate-50 rounded-lg p-2 space-y-0.5">${itemsHtml}</div>
             <div class="text-[11px] text-slate-600 border-t border-slate-100 pt-1.5 mt-1 space-y-0.5">
               ${o.cost ? `
