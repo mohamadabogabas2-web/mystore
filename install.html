@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تحميل تطبيق ماركت أبو جبس</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green:#128B4E; --green-d:#0B6B3A; --green-l:#E9F6EF;
+    --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --card:#ffffff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Cairo',system-ui,sans-serif; color:var(--ink);
+    background:#f1f5f4; line-height:1.7; -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:0 16px 48px}
+  /* header */
+  .hero{
+    background:linear-gradient(145deg,var(--green) 0%,var(--green-d) 100%);
+    color:#fff;border-radius:0 0 28px 28px;padding:30px 22px 34px;text-align:center;
+    box-shadow:0 10px 30px rgba(11,107,58,.25);position:relative;overflow:hidden;
+  }
+  .hero::after{content:"";position:absolute;width:200px;height:200px;border-radius:50%;
+    background:rgba(255,255,255,.08);top:-70px;left:-50px}
+  .logo{width:78px;height:78px;border-radius:22px;background:#fff;display:flex;
+    align-items:center;justify-content:center;margin:0 auto 12px;font-size:40px;
+    box-shadow:0 8px 20px rgba(0,0,0,.18)}
+  .hero h1{font-size:22px;font-weight:900;margin-bottom:4px}
+  .hero p{font-size:13.5px;opacity:.92;font-weight:600}
+  .badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);
+    border:1px solid rgba(255,255,255,.3);padding:5px 12px;border-radius:999px;
+    font-size:12px;font-weight:700;margin-top:12px}
+  /* download */
+  .dl-card{background:var(--card);border-radius:22px;padding:20px;margin-top:-20px;
+    box-shadow:0 8px 24px rgba(15,23,42,.08);border:1px solid var(--line);position:relative;z-index:2}
+  .dl-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+    background:var(--green);color:#fff;border:none;border-radius:16px;padding:16px;
+    font-family:inherit;font-size:16.5px;font-weight:900;cursor:pointer;text-decoration:none;
+    box-shadow:0 6px 16px rgba(18,139,78,.3);transition:transform .08s,background .2s}
+  .dl-btn:active{transform:scale(.98)}
+  .dl-btn:hover{background:var(--green-d)}
+  .dl-sub{text-align:center;font-size:12px;color:var(--muted);font-weight:600;margin-top:10px}
+  .ios-note{display:none;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;
+    border-radius:14px;padding:14px;font-size:13px;font-weight:700;margin-top:14px;text-align:center}
+  .ios-note a{color:var(--green-d);font-weight:800}
+  /* steps */
+  .sec-title{font-size:16px;font-weight:900;margin:26px 4px 12px;display:flex;align-items:center;gap:8px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px;
+    display:flex;gap:13px;align-items:flex-start;margin-bottom:11px}
+  .num{flex:0 0 36px;height:36px;border-radius:12px;background:var(--green-l);color:var(--green-d);
+    font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center}
+  .step .ic{flex:0 0 26px;margin-top:2px;color:var(--green)}
+  .step-body h3{font-size:14.5px;font-weight:800;margin-bottom:2px}
+  .step-body p{font-size:13px;color:var(--muted);font-weight:600}
+  .tip{background:var(--green-l);border:1px solid #c7ead6;border-radius:16px;padding:14px 16px;
+    font-size:13px;font-weight:700;color:var(--green-d);margin-top:6px;display:flex;gap:10px;align-items:flex-start}
+  .foot{text-align:center;color:var(--muted);font-size:12px;font-weight:600;margin-top:26px}
+  .foot a{color:var(--green-d);font-weight:800;text-decoration:none}
+  svg{display:block}
+</style>
+</head>
+<body>
+  <div class="hero">
+    <div class="logo">🛒</div>
+    <h1>ماركت أبو جبس</h1>
+    <p>حمّل تطبيقنا على هاتفك وتسوّق بسهولة</p>
+    <div class="badge">📱 تطبيق أندرويد</div>
+  </div>
+
+  <div class="wrap">
+    <div class="dl-card">
+      <!-- ====== غيّر الرابط هنا إذا لزم: ضع رابط ملف الـ APK ====== -->
+      <a id="dlBtn" class="dl-btn" href="https://mohamadabogabas2-web.github.io/mystore/AG-Market.apk" download>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
+        تحميل التطبيق
+      </a>
+      <div class="dl-sub">الحجم ~7.5 ميغا · مجاني · أندرويد 6 فأحدث</div>
+      <div class="ios-note" id="iosNote">
+        التطبيق متوفّر للأندرويد فقط حالياً.<br>على الآيفون افتح المتجر من المتصفح:
+        <a href="https://mohamadabogabas2-web.github.io/mystore/">اضغط هنا لفتح المتجر</a>
+      </div>
+    </div>
+
+    <h2 class="sec-title">📘 خطوات التثبيت</h2>
+
+    <div class="step">
+      <div class="num">1</div>
+      <div class="step-body">
+        <h3>اضغط «تحميل التطبيق»</h3>
+        <p>رح يبدأ تنزيل ملف باسم <b>AG-Market.apk</b>. انتظر حتى يخلص التنزيل.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">2</div>
+      <div class="step-body">
+        <h3>افتح الملف بعد التنزيل</h3>
+        <p>من شريط الإشعارات في الأعلى، أو من مجلد «التنزيلات / Downloads»، اضغط على الملف.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">3</div>
+      <div class="step-body">
+        <h3>اسمح بالتثبيت من هذا المصدر</h3>
+        <p>أول مرة رح يطلب إذن. اضغط «الإعدادات» وفعّل «السماح من هذا المصدر»، ثم ارجع للخلف.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">4</div>
+      <div class="step-body">
+        <h3>اضغط «تثبيت»</h3>
+        <p>انتظر ثوانٍ حتى يكتمل التثبيت، ثم اضغط «فتح».</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">5</div>
+      <div class="step-body">
+        <h3>افتح التطبيق وابدأ التسوّق 🎉</h3>
+        <p>رح تلاقي أيقونة «ماركت أبو جبس» على شاشة هاتفك.</p>
+      </div>
+    </div>
+
+    <div class="tip">
+      <span>💡</span>
+      <span>إذا ظهرت رسالة تحذير من <b>Play Protect</b>، اضغط «تثبيت على أي حال / Install anyway» — التطبيق آمن وهو تطبيق متجرنا.</span>
+    </div>
+
+    <div class="foot">
+      واجهتك مشكلة بالتثبيت؟ تواصل معنا وبنساعدك.<br>
+      <a href="https://mohamadabogabas2-web.github.io/mystore/">↩︎ الرجوع إلى المتجر</a>
+    </div>
+  </div>
+
+<script>
+  // إظهار ملاحظة الآيفون وإخفاء زر التحميل على أجهزة غير أندرويد
+  (function(){
+    var ua = navigator.userAgent || "";
+    var isAndroid = /Android/i.test(ua);
+    var isIOS = /iPhone|iPad|iPod/i.test(ua);
+    if (isIOS || (!isAndroid && !/Mobile/i.test(ua))) {
+      if (isIOS) {
+        document.getElementById("iosNote").style.display = "block";
+        document.getElementById("dlBtn").style.opacity = ".55";
+      }
+    }
+  })();
+</script>
+</body>
+</html>
