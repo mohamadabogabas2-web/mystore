@@ -1,15 +1,16 @@
 // Service Worker لمتجر ماركت أبو جبس
-// "الشبكة أولاً" مع تجاوز كاش GitHub لطلبات الصفحة عبر رابط فريد،
-// حتى يحصل التطبيق دائماً على أحدث نسخة فوراً (يحل مشكلة ظهور نسخة قديمة).
-const CACHE = "aj-store-shell-v2";
+// الشبكة أولاً دائماً لصفحات HTML (مع كسر كاش CDN)، ونسخة احتياطية واحدة لكل صفحة
+// للعمل دون إنترنت — بدون تراكم نسخ قديمة. (يحل مشكلة ظهور نسخة قديمة.)
+const CACHE = "aj-store-shell-v3";
 
-self.addEventListener("install", (e) => {
+self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     (async () => {
+      // امسح كل الكاشات القديمة (بما فيها v2 اللي كانت تخزّن نسخ قديمة)
       const keys = await caches.keys();
       await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
       await self.clients.claim();
@@ -25,14 +26,15 @@ self.addEventListener("fetch", (e) => {
   try { url = new URL(req.url); } catch (err) { return; }
   const sameOrigin = url.origin === self.location.origin;
 
-  // طلبات الصفحة (HTML): اجلب نسخة طازجة دائماً متجاوزاً كاش CDN عبر رابط فريد
+  // صفحات HTML: اجلب نسخة طازجة دائماً، وخزّن نسخة واحدة فقط لكل مسار (بدون باراميترات)
   const isDoc =
     req.mode === "navigate" ||
     url.pathname === "/" ||
     url.pathname.endsWith("/") ||
-    url.pathname.endsWith("index.html");
+    url.pathname.endsWith(".html");
 
   if (sameOrigin && isDoc) {
+    const cacheKey = url.origin + url.pathname; // بدون query → إدخال واحد فقط لكل صفحة
     e.respondWith(
       (async () => {
         try {
@@ -41,19 +43,19 @@ self.addEventListener("fetch", (e) => {
           const res = await fetch(bust.toString(), { cache: "no-store" });
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+            caches.open(CACHE).then((c) => c.put(cacheKey, copy)).catch(() => {});
           }
           return res;
         } catch (e2) {
-          const cached = await caches.match(req);
-          return cached || caches.match("./");
+          const cached = await caches.match(cacheKey);
+          return cached || Response.error();
         }
       })()
     );
     return;
   }
 
-  // باقي الطلبات من نفس الموقع: الشبكة أولاً مع خزن احتياطي للعمل دون إنترنت
+  // باقي الملفات من نفس الموقع: الشبكة أولاً مع خزن احتياطي للعمل دون إنترنت
   if (sameOrigin) {
     e.respondWith(
       fetch(req)

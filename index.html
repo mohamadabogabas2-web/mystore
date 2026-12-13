@@ -1041,7 +1041,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.13.03";
+    const STORE_BUILD_VERSION = "2026.12.13.04";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -4547,6 +4547,13 @@
       // تسجيل Service Worker لجلب أحدث نسخة دائماً (يحل مشكلة ظهور نسخة قديمة في التطبيق)
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("sw.js").catch(() => {});
+        // عند تفعيل نسخة جديدة من الـ SW، أعِد التحميل مرة واحدة لجلب أحدث نسخة فوراً
+        let swRefreshing = false;
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (swRefreshing) return;
+          swRefreshing = true;
+          location.reload();
+        });
       }
     });
   </script>
