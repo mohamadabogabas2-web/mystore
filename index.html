@@ -1041,7 +1041,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.13.04";
+    const STORE_BUILD_VERSION = "2026.12.13.05";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -1596,13 +1596,9 @@
 
       try {
         const cacheBuster = `t=${Date.now()}&r=${Math.random().toString(36).slice(2, 7)}`;
-        const res = await fetch(`${fbUrl}/storeData.json?${cacheBuster}`, {
-          cache: "no-store",
-          headers: {
-            "Cache-Control": "no-cache, no-store, must-revalidate",
-            "Pragma": "no-cache"
-          }
-        });
+        // ملاحظة: لا نضيف ترويسات Cache-Control/Pragma لأنها تحوّل الطلب إلى CORS preflight
+        // فيفشل على سفاري (آيفون). كاسر الكاش بالرابط + cache:"no-store" كافيان ويعملان على الكل.
+        const res = await fetch(`${fbUrl}/storeData.json?${cacheBuster}`, { cache: "no-store" });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const remoteData = await res.json();
         if (remoteData && remoteData.settings) {
