@@ -113,18 +113,23 @@
 
   <!-- شريط تسجيل الدخول السريع للزبون (يظهر بوضوح قبل تسجيل الدخول ويتحول لبطاقة ترحيب بعد التأكيد) -->
   <section class="max-w-7xl mx-auto w-full px-3 sm:px-6 pt-3">
-    <div id="guestAuthPromptBar" onclick="openAccountModal()" class="cursor-pointer bg-amber-50 hover:bg-amber-100/80 border border-amber-300 rounded-2xl p-3 sm:px-5 flex items-center justify-between gap-3 shadow-sm transition">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center text-lg font-black shrink-0 shadow-sm">
+    <div id="guestAuthPromptBar" onclick="openAccountModal()" class="group cursor-pointer relative overflow-hidden rounded-2xl p-3.5 sm:px-5 flex items-center justify-between gap-3 border border-emerald-100 bg-gradient-to-l from-emerald-50 via-white to-white shadow-[0_6px_24px_rgba(16,139,78,0.12)] hover:shadow-[0_12px_32px_rgba(16,139,78,0.2)] transition-all duration-300">
+      <div class="absolute -top-10 -left-10 w-32 h-32 rounded-full bg-emerald-400/10 blur-2xl pointer-events-none"></div>
+      <div class="flex items-center gap-3.5 relative">
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white flex items-center justify-center text-xl shrink-0 shadow-md ring-4 ring-emerald-500/10">
           📧
         </div>
         <div>
-          <div class="text-xs sm:text-sm font-black text-slate-900">سجّل دخولك بالبريد في ثوانٍ</div>
-          <div class="text-[11px] sm:text-xs text-slate-600 font-semibold">أنشئ حسابك بالبريد الإلكتروني لتتمكن من إرسال طلباتك وحفظ بيانات التوصيل تلقائياً.</div>
+          <div class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-1.5">
+            سجّل دخولك بالبريد
+            <span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full">بثوانٍ</span>
+          </div>
+          <div class="text-[11px] sm:text-xs text-slate-500 font-semibold mt-0.5">احفظ بيانات التوصيل وأرسل طلباتك بسرعة.</div>
         </div>
       </div>
-      <span class="px-3.5 py-2 rounded-xl bg-slate-900 text-amber-400 text-xs font-black whitespace-nowrap shadow-sm">
-        دخول الآن ←
+      <span class="relative shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-700 text-white text-xs sm:text-sm font-black whitespace-nowrap shadow-lg shadow-emerald-600/25 group-hover:scale-[1.03] transition-transform">
+        دخول الآن
+        <span class="text-base leading-none">←</span>
       </span>
     </div>
 
@@ -1036,7 +1041,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.13.02";
+    const STORE_BUILD_VERSION = "2026.12.13.03";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
