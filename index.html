@@ -152,7 +152,7 @@
           <span>⬇️ تحميل التطبيق</span>
           <span id="platformBadge" class="text-[10px] px-2 py-0.5 rounded-md" style="background:rgba(0,0,0,.15)">APK</span>
         </button>
-        <button onclick="openAppInstallModal()" class="px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white font-bold text-xs">
+        <button onclick="openInstallPage()" class="px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white font-bold text-xs">
           ℹ️ طريقة التثبيت
         </button>
         <div id="exchangeRateBanner" class="inline-flex items-center gap-1.5 bg-white/10 text-[11px] font-bold px-2.5 py-2 rounded-xl" style="color:#FCE9C6">
@@ -1036,7 +1036,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.13.01";
+    const STORE_BUILD_VERSION = "2026.12.13.02";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -1655,6 +1655,16 @@
       }
 
       return { directUrl: url, platform: "APK مباشر" };
+    }
+
+    // فتح صفحة طريقة التثبيت (install.html): خارجياً داخل التطبيق، وبتبويب جديد بالمتصفح
+    function openInstallPage(){
+      let url;
+      try { url = new URL("install.html", location.href).href; } catch(e){ url = "install.html"; }
+      if (typeof isMedianApp === "function" && isMedianApp() && window.median && median.window && median.window.open) {
+        try { median.window.open(url, "external"); return; } catch(e){}
+      }
+      window.open(url, "_blank");
     }
 
     function navigateToDownloadUrl(targetUrl) {
