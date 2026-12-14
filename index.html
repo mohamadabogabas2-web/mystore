@@ -1041,7 +1041,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.13.05";
+    const STORE_BUILD_VERSION = "2026.12.14.01";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -1987,18 +1987,78 @@
       const bc = (p && p.barcode != null) ? String(p.barcode).trim() : "";
       return /^[0-9]{4,}$/.test(bc) ? (PRODUCT_IMAGES_BASE + bc + ".jpg") : "";
     }
-    // أفضل صورة حقيقية (يدوية ثم صورة الباركود)؛ فارغ = استخدم شكل الصنف
+    // صورة خارجية (رابط يدوي http، أو base64 قديمة) — نتجاهل روابط OFF
+    function productExternalUrl(p){
+      const u = (p && p.image) ? String(p.image).trim() : "";
+      return (u && !isUnsuitableImage(u)) ? u : "";
+    }
+    // أفضل صورة بمصدر مباشر (رابط خارجي ثم صورة الباركود). الصور المرفوعة تُحمّل كسولاً من عقدة منفصلة
     function realProductImage(p){
-      return manualProductImage(p) || barcodePhotoUrl(p) || "";
+      return productExternalUrl(p) || barcodePhotoUrl(p) || "";
     }
     function productImage(p) {
       return realProductImage(p) || placeholderImage(p);
     }
-    // إذا فشل تحميل صورة الباركود (لسا ما رفعتها) نرجع لشكل الصنف
     function productImgFallback(el, id){
       el.onerror = null;
       const p = (storeState.products || []).find(x => x.id === id) || null;
       el.src = placeholderImage(p);
+    }
+
+    // ===== الصور المرفوعة من اللوحة: مخزّنة منفصلة في Firebase (عقدة productImages) حتى يبقى الحفظ سريعاً =====
+    const productImageCache = {};       // id -> dataURI | null
+    let pendingProductImageData = null; // صورة مرفوعة بانتظار حفظ المنتج
+
+    async function fetchProductImageData(id){
+      if (id in productImageCache) return productImageCache[id];
+      const fb = (storeState && storeState.settings ? String(storeState.settings.firebaseUrl || "") : "").trim().replace(/\/+$/, "");
+      if (!fb){ productImageCache[id] = null; return null; }
+      try {
+        const r = await fetch(`${fb}/productImages/${encodeURIComponent(id)}.json?t=${Date.now()}`, { cache: "no-store" });
+        const d = r.ok ? await r.json() : null;
+        productImageCache[id] = (typeof d === "string" && d) ? d : null;
+      } catch (e){ productImageCache[id] = null; }
+      return productImageCache[id];
+    }
+
+    // تحميل كسول لصور المنتجات المرفوعة عند ظهورها على الشاشة (لا يحمّل الكل دفعة وحدة)
+    let _imgObserver = null;
+    function hydrateLazyImages(){
+      const imgs = document.querySelectorAll('img[data-imgid]:not([data-imgdone])');
+      if (!imgs.length) return;
+      const load = async (img) => {
+        img.setAttribute("data-imgdone", "1");
+        const data = await fetchProductImageData(img.getAttribute("data-imgid"));
+        if (data) img.src = data; else img.remove();
+      };
+      if ("IntersectionObserver" in window){
+        if (!_imgObserver){
+          _imgObserver = new IntersectionObserver((entries, obs) => {
+            entries.forEach(en => { if (en.isIntersecting){ obs.unobserve(en.target); load(en.target); } });
+          }, { rootMargin: "250px" });
+        }
+        imgs.forEach(img => _imgObserver.observe(img));
+      } else {
+        imgs.forEach(load);
+      }
+    }
+
+    // رفع صورة منتج إلى العقدة المنفصلة (مصادقة المدير)
+    async function uploadProductImage(id, dataUri){
+      const fb = (storeState && storeState.settings ? String(storeState.settings.firebaseUrl || "") : "").trim().replace(/\/+$/, "");
+      if (!fb) return false;
+      try {
+        let authQuery = "";
+        if (getFirebaseApiKey()){
+          const token = await getAdminIdToken();
+          if (!token) return false;
+          authQuery = `?auth=${encodeURIComponent(token)}`;
+        }
+        const res = await fetch(`${fb}/productImages/${encodeURIComponent(id)}.json${authQuery}`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(dataUri)
+        });
+        return res.ok;
+      } catch (e){ return false; }
     }
 
     // منتج منشور للزبائن فقط إذا كان له سعر أكبر من صفر؛ المنتجات بلا سعر تبقى مخفية (مسودّة) حتى تسعّرها
@@ -2068,12 +2128,15 @@
         const isFav = favorites.includes(p.id);
         const soldOut = isOutOfStock(p);
         const emoji = catStyle(p.category)[1];
-        const photo = realProductImage(p);
+        const ext = productExternalUrl(p);
+        const lazyImg = (!ext && p.hasImg) ? p.id : "";
+        const photo = ext || (!lazyImg ? barcodePhotoUrl(p) : "");
         return `
           <div class="pcard pop-in ${soldOut ? 'opacity-70' : ''}">
             <div class="ptile cursor-pointer ${soldOut ? 'grayscale' : ''}" style="background:${catTint(p.category)}" onclick="openProductModal('${p.id}')">
               <span>${emoji}</span>
-              ${photo ? `<img src="${photo}" loading="lazy" alt="" class="ptile-photo" onerror="this.remove()" />` : ``}
+              ${photo ? `<img src="${photo}" loading="lazy" alt="" class="ptile-photo" onerror="this.remove()" />`
+                : lazyImg ? `<img data-imgid="${lazyImg}" alt="" class="ptile-photo" />` : ``}
               <button onclick="event.stopPropagation(); toggleFavorite('${p.id}')" class="absolute top-2 left-2 w-8 h-8 rounded-xl bg-white/85 flex items-center justify-center text-sm shadow-sm" style="z-index:2">${isFav ? '❤️' : '🤍'}</button>
               <span class="absolute bottom-2 right-2 bg-white/90 text-[9.5px] font-extrabold text-slate-600 px-2 py-0.5 rounded-lg">${p.category || 'عام'}</span>
               ${p.featured ? '<span class="absolute top-2 right-2 bg-amber-400 text-slate-900 text-[9px] font-black px-2 py-0.5 rounded-lg shadow">مميز</span>' : ''}
@@ -2090,6 +2153,7 @@
           </div>
         `;
       }).join("");
+      hydrateLazyImages();
     }
 
     function toggleFavorite(id) {
@@ -2109,7 +2173,13 @@
 
       const _mImg = document.getElementById("modalProductImg");
       _mImg.onerror = function(){ this.onerror = null; this.src = placeholderImage(p); };
-      _mImg.src = productImage(p);
+      const _ext = productExternalUrl(p);
+      if (!_ext && p.hasImg) {
+        _mImg.src = placeholderImage(p);
+        fetchProductImageData(p.id).then(d => { if (d) _mImg.src = d; });
+      } else {
+        _mImg.src = productImage(p);
+      }
       document.getElementById("modalProductCategory").textContent = p.category || "عام";
       document.getElementById("modalProductName").textContent = p.name;
       document.getElementById("modalProductPrice").textContent = formatPrimaryAmount(p.price);
@@ -4088,7 +4158,9 @@
       container.innerHTML = list.map(p => `
         <div class="flex items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
           <div class="flex items-center gap-3">
-            <img src="${productImage(p)}" loading="lazy" onerror="productImgFallback(this,'${p.id}')" class="w-12 h-12 rounded-lg object-cover bg-slate-100" />
+            ${(!productExternalUrl(p) && p.hasImg)
+              ? `<img data-imgid="${p.id}" alt="" class="w-12 h-12 rounded-lg object-cover bg-slate-100" />`
+              : `<img src="${productImage(p)}" loading="lazy" onerror="productImgFallback(this,'${p.id}')" class="w-12 h-12 rounded-lg object-cover bg-slate-100" />`}
             <div>
               <div class="font-extrabold text-xs sm:text-sm">${p.name}</div>
               <div class="text-xs text-slate-500">
@@ -4109,9 +4181,10 @@
           </div>
         </div>
       `).join("");
+      hydrateLazyImages();
     }
 
-    function saveAdminProduct(event) {
+    async function saveAdminProduct(event) {
       event.preventDefault();
       const editId = document.getElementById("editProductId").value;
       const barcodeVal = document.getElementById("prodBarcode").value.trim();
@@ -4123,15 +4196,23 @@
           return;
         }
       }
+      const id = editId || ("p_" + Date.now());
+      const existing = editId ? (storeState.products || []).find(p => p.id === editId) : null;
+      // رابط الصورة اليدوي: نخزّن الروابط الخارجية فقط (http) داخل بيانات المنتج — لا base64
+      const urlVal = document.getElementById("prodImage").value.trim();
+      const externalUrl = /^https?:\/\//i.test(urlVal) ? urlVal : "";
+      // الصورة المرفوعة تُخزّن منفصلة (عقدة productImages)؛ هنا نحفظ إشارة فقط
+      const hasImg = pendingProductImageData ? true : (externalUrl ? false : (existing ? !!existing.hasImg : false));
       const prodObj = {
-        id: editId || ("p_" + Date.now()),
+        id,
         name: document.getElementById("prodName").value.trim(),
         price: Number(document.getElementById("prodPrice").value || 0),
         oldPrice: document.getElementById("prodOldPrice").value ? Number(document.getElementById("prodOldPrice").value) : null,
         category: document.getElementById("prodCategory").value.trim() || "عام",
         options: document.getElementById("prodOptions").value.trim(),
         featured: document.getElementById("prodFeatured").checked,
-        image: document.getElementById("prodImage").value.trim(),
+        image: externalUrl,
+        hasImg,
         desc: document.getElementById("prodDesc").value.trim(),
         barcode: barcodeVal,
         stock: stockRaw === "" ? null : Math.max(0, Math.floor(Number(stockRaw)))
@@ -4145,16 +4226,35 @@
         storeState.products.unshift(prodObj);
       }
 
+      // حفظ محلي فوري (خفيف — بلا صور) ثم رفع الصورة بالخلفية
+      const toUpload = pendingProductImageData;
+      pendingProductImageData = null;
       saveLocalState();
       applyStoreUI();
       renderAdminProductsList();
       resetAdminProductForm();
       showToast("✅ تم حفظ المنتج بنجاح!");
+
+      if (toUpload) {
+        showToast("⏳ جارٍ رفع الصورة...");
+        const ok = await uploadProductImage(id, toUpload);
+        if (ok) {
+          productImageCache[id] = toUpload;
+          applyStoreUI();
+          renderAdminProductsList();
+          showToast("🖼️ تم رفع الصورة! اضغط «نشر» لإظهارها للزبائن");
+        } else {
+          showToast("❌ تعذّر رفع الصورة — تأكد من تسجيل دخول المدير والإنترنت");
+        }
+      }
     }
 
     function editAdminProduct(id) {
       const p = (storeState.products || []).find(item => item.id === id);
       if (!p) return;
+      pendingProductImageData = null;
+      const fileInput = document.getElementById("prodImageFile");
+      if (fileInput) fileInput.value = "";
       document.getElementById("adminFormTitle").textContent = "✏️ تعديل المنتج";
       document.getElementById("editProductId").value = p.id;
       document.getElementById("prodName").value = p.name || "";
@@ -4179,6 +4279,7 @@
     }
 
     function resetAdminProductForm() {
+      pendingProductImageData = null;
       document.getElementById("adminFormTitle").textContent = "➕ إضافة منتج جديد";
       document.getElementById("editProductId").value = "";
       document.getElementById("adminProductForm").reset();
@@ -4192,14 +4293,17 @@
         const img = new Image();
         img.onload = function() {
           const canvas = document.createElement("canvas");
-          const maxW = 700;
+          const maxW = 550;
           const scale = Math.min(1, maxW / img.width);
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          document.getElementById("prodImage").value = canvas.toDataURL("image/jpeg", 0.8);
-          showToast("🖼️ تم ضغط وتجهيز الصورة!");
+          // نجهّز الصورة مضغوطة ونحتفظ بها للرفع المنفصل عند الحفظ (لا توضع في بيانات المنتج)
+          pendingProductImageData = canvas.toDataURL("image/jpeg", 0.72);
+          const urlInput = document.getElementById("prodImage");
+          if (urlInput) urlInput.value = "";
+          showToast("🖼️ الصورة جاهزة — اضغط «حفظ المنتج» لرفعها");
         };
         img.src = e.target.result;
       };
@@ -4464,6 +4568,14 @@
             return;
           }
           authQuery = `?auth=${encodeURIComponent(token)}`;
+        }
+        // انقل أي صور base64 قديمة داخل المنتجات إلى العقدة المنفصلة حتى يبقى النشر خفيفاً وسريعاً
+        for (const p of (storeState.products || [])) {
+          if (p && typeof p.image === "string" && p.image.startsWith("data:")) {
+            const data = p.image;
+            const moved = await uploadProductImage(p.id, data);
+            if (moved) { p.image = ""; p.hasImg = true; productImageCache[p.id] = data; }
+          }
         }
         storeState.buildVersion = String(Date.now());
         // إزالة توكن تيليغرام من البيانات العامة نهائياً (كان يُكشف للجميع)
