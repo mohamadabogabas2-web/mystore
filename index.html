@@ -321,6 +321,28 @@
           </div>
         </div>
 
+        <!-- اختيار الكمية بالوزن -->
+        <div id="modalWeightRow" class="hidden pt-1 space-y-2 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+          <label class="block text-xs font-black text-emerald-900">⚖️ اكتب الكمية اللي بدك ياها:</label>
+          <div class="flex items-center gap-2">
+            <input type="number" id="modalWeightInput" min="0" step="any" inputmode="decimal" value="500" oninput="updateModalWeightTotal()" class="flex-1 px-3 py-2 rounded-xl border border-emerald-300 bg-white text-sm text-center font-black" />
+            <select id="modalWeightUnit" onchange="updateModalWeightTotal()" class="px-3 py-2 rounded-xl border border-emerald-300 bg-white text-sm font-bold">
+              <option value="g">غرام</option>
+              <option value="kg">كيلو</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="setModalWeight(250)" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-bold">250 غ</button>
+            <button type="button" onclick="setModalWeight(500)" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-bold">500 غ</button>
+            <button type="button" onclick="setModalWeight(750)" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-bold">750 غ</button>
+            <button type="button" onclick="setModalWeight(1000)" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-bold">كيلو</button>
+          </div>
+          <div class="flex items-center justify-between text-xs font-black text-emerald-900 pt-1 border-t border-emerald-200">
+            <span>المجموع:</span>
+            <span id="modalWeightTotal">—</span>
+          </div>
+        </div>
+
         <div class="flex items-center gap-2 pt-2">
           <button id="modalAddToCartBtn" class="flex-1 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm transition">
             🛒 أضف إلى السلة
@@ -663,6 +685,10 @@
               <input type="number" step="1" min="0" id="prodStock" placeholder="الكمية المتوفرة (اتركه فارغاً = غير محدودة)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
             </div>
           </div>
+          <label class="flex items-center gap-2 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2.5 cursor-pointer">
+            <input type="checkbox" id="prodByWeight" class="w-4 h-4 accent-emerald-600" />
+            <span>⚖️ يُباع بالوزن — السعر أعلاه = <b>سعر الكيلو</b>، والزبون يكتب الكمية اللي بدو</span>
+          </label>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input type="url" id="prodImage" placeholder="رابط صورة المنتج (URL)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
             <input type="file" id="prodImageFile" accept="image/*" onchange="handleProductImageUpload(event)" class="text-xs text-slate-600 py-1.5" />
@@ -1041,7 +1067,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.16.01";
+    const STORE_BUILD_VERSION = "2026.12.16.02";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -1065,6 +1091,7 @@
     let showOnlyFavorites = false;
     let activeCoupon = null;
     let selectedModalOption = "";
+    let modalCurrentPrice = 0;
     let lastCartSubtotal = 0;
     let lastCartShipping = 0;
     let lastCartDiscount = 0;
@@ -1780,7 +1807,7 @@
     }
 
     function updateBadges() {
-      const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+      const totalItems = cart.reduce((sum, item) => sum + (item.byWeight ? 1 : item.qty), 0);
       const hb = document.getElementById("cartCountBadge");
       if (hb) hb.textContent = totalItems;
       const nb = document.getElementById("cartCountBadgeNav");
@@ -1890,7 +1917,7 @@
     }
 
     function cartQtyForProduct(id) {
-      return cart.filter(c => c.id === id).reduce((sum, c) => sum + c.qty, 0);
+      return cart.filter(c => c.id === id).reduce((sum, c) => sum + (c.byWeight ? 0 : c.qty), 0);
     }
 
     function stockBadgeHTML(p) {
@@ -2144,6 +2171,7 @@
               ${soldOut ? '<span class="absolute inset-0 flex items-center justify-center bg-black/35 text-white text-xs font-black">نفدت الكمية</span>' : ''}
             </div>
             <h4 class="font-extrabold text-sm text-slate-900 line-clamp-2 mt-2.5 px-1 cursor-pointer" style="min-height:40px" onclick="openProductModal('${p.id}')">${p.name}</h4>
+            ${p.byWeight ? `<div class="px-1 mt-0.5"><span class="inline-block bg-emerald-50 text-emerald-700 text-[10px] font-black px-2 py-0.5 rounded-lg">⚖️ بالوزن · السعر/كيلو</span></div>` : ''}
             ${soldOut ? '' : `<div class="px-1">${stockBadgeHTML(p)}</div>`}
             <div class="flex items-center justify-between gap-2 mt-1 px-1 pb-1">
               ${renderDualPriceHTML(p.price, p.oldPrice)}
@@ -2183,7 +2211,7 @@
       }
       document.getElementById("modalProductCategory").textContent = p.category || "عام";
       document.getElementById("modalProductName").textContent = p.name;
-      document.getElementById("modalProductPrice").textContent = formatPrimaryAmount(p.price);
+      document.getElementById("modalProductPrice").textContent = formatPrimaryAmount(p.price) + (p.byWeight ? " / كيلو" : "");
 
       const secPriceEl = document.getElementById("modalProductSecondaryPrice");
       if (isSecondaryActive()) {
@@ -2231,14 +2259,29 @@
       const modalBadge = stockBadgeHTML(p);
       modalStockEl.innerHTML = modalBadge;
       modalStockEl.classList.toggle("hidden", !modalBadge);
+      modalCurrentPrice = Number(p.price) || 0;
+      const weightRow = document.getElementById("modalWeightRow");
+      const isWeighted = !!p.byWeight;
       if (isOutOfStock(p)) {
         if (qtyRow) qtyRow.classList.add("hidden");
+        if (weightRow) weightRow.classList.add("hidden");
         modalBtn.disabled = true;
         modalBtn.textContent = "نفدت الكمية";
         modalBtn.className = "flex-1 py-3 rounded-xl bg-slate-200 text-slate-500 font-extrabold text-sm cursor-not-allowed";
         modalBtn.onclick = null;
+      } else if (isWeighted) {
+        if (qtyRow) qtyRow.classList.add("hidden");
+        if (weightRow) weightRow.classList.remove("hidden");
+        setModalWeight(500);
+        modalBtn.disabled = false;
+        modalBtn.textContent = "🛒 أضف إلى السلة";
+        modalBtn.className = "flex-1 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm transition";
+        modalBtn.onclick = () => {
+          if (addToCartWeighted(p.id, modalWeightToKg())) closeProductModal();
+        };
       } else {
         if (qtyRow) qtyRow.classList.remove("hidden");
+        if (weightRow) weightRow.classList.add("hidden");
         modalBtn.disabled = false;
         modalBtn.textContent = "🛒 أضف إلى السلة";
         modalBtn.className = "flex-1 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm transition";
@@ -2299,8 +2342,59 @@
     function quickAddToCart(id) {
       const p = (storeState.products || []).find(item => item.id === id);
       if (!p) return;
+      // منتجات الوزن: لازم الزبون يحدّد الكمية → نفتح النافذة
+      if (p.byWeight) { openProductModal(id); return; }
       const firstOpt = (p.options || "").split(",").map(o => o.trim()).filter(Boolean)[0] || "";
       addToCart(id, firstOpt);
+    }
+
+    // ===== المنتجات التي تُباع بالوزن =====
+    const WEIGHT_STEP = 0.25; // خطوة ±250 غرام
+    function weightLabel(kg){
+      kg = Number(kg) || 0;
+      if (kg < 1) return `${Math.round(kg * 1000)} غرام`;
+      const rounded = Math.round(kg * 1000) / 1000;
+      return Number.isInteger(rounded) ? `${rounded} كيلو` : `${rounded} كيلو`;
+    }
+    function round2(n){ return Math.round((Number(n) || 0) * 100) / 100; }
+
+    // إضافة منتج بالوزن للسلة: qty = الوزن بالكيلو، option = نص الوزن
+    function addToCartWeighted(id, kg){
+      kg = Number(kg) || 0;
+      if (!(kg > 0)) { showToast("⚠️ اكتب كمية صحيحة"); return false; }
+      const prod = (storeState.products || []).find(x => x.id === id);
+      if (!prod) return false;
+      cart.push({ id, option: weightLabel(kg), qty: kg, byWeight: true });
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+      updateBadges();
+      showToast("✅ تمت الإضافة إلى السلة");
+      return true;
+    }
+
+    // حساب الكيلو من خانة النافذة (غرام/كيلو)
+    let modalWeightKg = 0.5;
+    function modalWeightToKg(){
+      const val = Number(document.getElementById("modalWeightInput")?.value || 0);
+      const unit = document.getElementById("modalWeightUnit")?.value || "g";
+      return unit === "kg" ? val : val / 1000;
+    }
+    function setModalWeight(grams){
+      const inp = document.getElementById("modalWeightInput");
+      const unit = document.getElementById("modalWeightUnit");
+      if (unit) unit.value = "g";
+      if (inp) inp.value = grams;
+      updateModalWeightTotal();
+    }
+    function updateModalWeightTotal(){
+      const kg = modalWeightToKg();
+      modalWeightKg = kg;
+      const el = document.getElementById("modalWeightTotal");
+      if (!el) return;
+      const perKg = Number(modalCurrentPrice || 0);
+      const total = round2(perKg * kg);
+      el.innerHTML = kg > 0
+        ? `${formatPrimaryAmount(total)}${isSecondaryActive() ? ` <span class="text-[11px] text-amber-700">(${formatSecondaryAmount(total)})</span>` : ''}`
+        : "—";
     }
 
     function addToCart(id, option = "", qty = 1) {
@@ -2475,6 +2569,26 @@
         listEl.innerHTML = cart.map((item, idx) => {
           const p = (storeState.products || []).find(prod => prod.id === item.id);
           if (!p) return "";
+          if (item.byWeight) {
+            const lineTotal = round2(Number(p.price) * Number(item.qty));
+            return `
+            <div class="flex items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+              <div class="flex-1">
+                <div class="font-extrabold text-xs text-slate-900">${p.name} <span class="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">⚖️ بالوزن</span></div>
+                <div class="text-[11px] font-bold text-slate-500">${formatPrimaryAmount(p.price)} / كيلو</div>
+                <div class="text-xs font-black text-emerald-600">
+                  المجموع: ${formatPrimaryAmount(lineTotal)}
+                  ${isSecondaryActive() ? `<span class="text-[11px] text-amber-700 font-bold mr-1">(${formatSecondaryAmount(lineTotal)})</span>` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="changeCartQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-black text-xs">-</button>
+                <span class="w-14 text-center text-[11px] font-black">${weightLabel(item.qty)}</span>
+                <button onclick="changeCartQty(${idx}, 1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-black text-xs">+</button>
+              </div>
+            </div>
+          `;
+          }
           return `
             <div class="flex items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
               <div class="flex-1">
@@ -2575,6 +2689,17 @@
     }
 
     function changeCartQty(idx, delta) {
+      // منتجات الوزن: الخطوة ±250 غرام، بحد أدنى 250 غرام، وبدون فحص مخزون
+      if (cart[idx].byWeight) {
+        let kg = round2((Number(cart[idx].qty) || 0) + delta * WEIGHT_STEP);
+        if (kg < WEIGHT_STEP) kg = 0;
+        if (kg <= 0) { cart.splice(idx, 1); }
+        else { cart[idx].qty = kg; cart[idx].option = weightLabel(kg); }
+        localStorage.setItem(CART_KEY, JSON.stringify(cart));
+        updateBadges();
+        renderCart();
+        return;
+      }
       if (delta > 0) {
         const prod = (storeState.products || []).find(item => item.id === cart[idx].id);
         const st = getStock(prod);
@@ -2677,6 +2802,11 @@
       const note = document.getElementById("custNote").value.trim();
       const items = cart.map(item => {
         const p = (storeState.products || []).find(prod => prod.id === item.id) || {};
+        if (item.byWeight) {
+          // الوزن: نحفظه كقطعة واحدة بسعر = إجمالي الوزن المطلوب، والوزن في option
+          const lineTotal = round2((Number(p.price) || 0) * (Number(item.qty) || 0));
+          return { id: item.id, name: p.name || "", option: item.option || weightLabel(item.qty), qty: 1, price: lineTotal, barcode: p.barcode || "" };
+        }
         return { id: item.id, name: p.name || "", option: item.option || "", qty: item.qty, price: Number(p.price) || 0, barcode: p.barcode || "" };
       });
       const totalPrimary = document.getElementById("cartTotal").textContent;
@@ -4212,6 +4342,7 @@
         category: document.getElementById("prodCategory").value.trim() || "عام",
         options: document.getElementById("prodOptions").value.trim(),
         featured: document.getElementById("prodFeatured").checked,
+        byWeight: document.getElementById("prodByWeight").checked,
         image: externalUrl,
         hasImg,
         desc: document.getElementById("prodDesc").value.trim(),
@@ -4264,6 +4395,7 @@
       document.getElementById("prodCategory").value = p.category || "";
       document.getElementById("prodOptions").value = p.options || "";
       document.getElementById("prodFeatured").checked = Boolean(p.featured);
+      document.getElementById("prodByWeight").checked = Boolean(p.byWeight);
       document.getElementById("prodImage").value = p.image || "";
       document.getElementById("prodDesc").value = p.desc || "";
       document.getElementById("prodBarcode").value = p.barcode || "";
