@@ -103,7 +103,7 @@
         <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
       </div>
       <select id="sortSelect" onchange="renderProducts()" class="px-3 py-3 rounded-2xl bg-white text-xs font-bold text-slate-700 focus:outline-none shadow-sm" style="border:1px solid var(--line)">
-        <option value="default">الأحدث</option>
+        <option value="default">أبجدي (أ-ي)</option>
         <option value="price-asc">الأرخص</option>
         <option value="price-desc">الأغلى</option>
         <option value="featured">المميزة</option>
@@ -1067,7 +1067,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.17.01";
+    const STORE_BUILD_VERSION = "2026.12.17.02";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -2137,6 +2137,7 @@
         );
       }
 
+      if (sortBy === "default") list.sort((a, b) => (a.name || "").localeCompare(b.name || "", "ar"));
       if (sortBy === "price-asc") list.sort((a, b) => Number(a.price) - Number(b.price));
       if (sortBy === "price-desc") list.sort((a, b) => Number(b.price) - Number(a.price));
       if (sortBy === "featured") list.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
