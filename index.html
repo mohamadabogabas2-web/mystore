@@ -1067,7 +1067,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.16.02";
+    const STORE_BUILD_VERSION = "2026.12.17.01";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -1839,7 +1839,7 @@
     }
 
     function openCategoriesSheet() {
-      const cats = [...new Set((storeState.products || []).filter(isPublished).map(p => p.category).filter(Boolean))];
+      const cats = [...new Set((storeState.products || []).filter(isPublished).map(p => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"));
       const list = document.getElementById("categoriesSheetList");
       const allCount = (storeState.products || []).filter(isPublished).length;
       let html = `<button onclick="selectCategoryFromSheet('الكل')" class="col-span-2 flex items-center justify-between gap-2 px-3 py-3 rounded-xl border border-slate-900 bg-slate-900 text-white text-xs font-black"><span>🛍️ كل المنتجات</span><span class="text-[10px] opacity-70">${allCount}</span></button>`;
@@ -1866,7 +1866,7 @@
     }
 
     function renderCategories() {
-      const cats = ["الكل", ...new Set((storeState.products || []).filter(isPublished).map(p => p.category).filter(Boolean))];
+      const cats = ["الكل", ...[...new Set((storeState.products || []).filter(isPublished).map(p => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"))];
       const bar = document.getElementById("categoriesBar");
       bar.innerHTML = cats.map(cat => {
         const active = selectedCategory === cat && !showOnlyFavorites;
@@ -1948,6 +1948,8 @@
       [["خضار", "خضر", "فواكه", "فاكهة", "فروت"], "#16a34a", "🥬"],
       [["حلو", "حلوى", "شوكولا", "بسكويت", "كيك", "شيبس", "علكة", "مصاص"], "#db2777", "🍫"],
       [["بهار", "توابل", "بزار", "فلفل", "كمون", "قرفة", "كركم", "زعتر"], "#c2410c", "🌶️"],
+      [["زهور", "اعشاب", "أعشاب", "عشب", "بابونج", "يانسون", "زهورات"], "#4d7c0f", "🌿"],
+      [["مستلزم", "اكياس", "أكياس", "مناديل", "فوط", "ألمنيوم", "نايلون"], "#0891b2", "🧺"],
       [["كيلو"], "#7c3aed", "⚖️"],
       [["غذائ", "عام", "متنوع"], "#f59e0b", "🥫"]
     ];
