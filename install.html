@@ -72,12 +72,12 @@
 
   <div class="wrap">
     <div class="dl-card">
-      <!-- ====== غيّر الرابط هنا إذا لزم: ضع رابط ملف الـ APK ====== -->
-      <a id="dlBtn" class="dl-btn" href="https://mohamadabogabas2-web.github.io/mystore/AG-Market.apk" download>
+      <!-- الرابط يُجلب تلقائياً من إعدادات المتجر (حقل «رابط تحميل التطبيق») -->
+      <a id="dlBtn" class="dl-btn" href="https://mohamadabogabas2-web.github.io/mystore/" target="_blank" rel="noopener">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
-        تحميل التطبيق
+        <span id="dlBtnText">تحميل التطبيق</span>
       </a>
-      <div class="dl-sub">الحجم ~7.5 ميغا · مجاني · أندرويد 6 فأحدث</div>
+      <div class="dl-sub" id="dlSub">مجاني · أندرويد 6 فأحدث</div>
       <div class="ios-note" id="iosNote">
         التطبيق متوفّر للأندرويد فقط حالياً.<br>على الآيفون افتح المتجر من المتصفح:
         <a href="https://mohamadabogabas2-web.github.io/mystore/">اضغط هنا لفتح المتجر</a>
@@ -90,15 +90,15 @@
       <div class="num">1</div>
       <div class="step-body">
         <h3>اضغط «تحميل التطبيق»</h3>
-        <p>رح يبدأ تنزيل ملف باسم <b>AG-Market.apk</b>. انتظر حتى يخلص التنزيل.</p>
+        <p>رح يفتحك على قناتنا في تلغرام فيها ملف التطبيق.</p>
       </div>
     </div>
 
     <div class="step">
       <div class="num">2</div>
       <div class="step-body">
-        <h3>افتح الملف بعد التنزيل</h3>
-        <p>من شريط الإشعارات في الأعلى، أو من مجلد «التنزيلات / Downloads»، اضغط على الملف.</p>
+        <h3>حمّل الملف من تلغرام</h3>
+        <p>اضغط على ملف التطبيق (APK) داخل القناة لتنزيله، وبعد ما يخلص اضغط عليه.</p>
       </div>
     </div>
 
@@ -138,16 +138,31 @@
   </div>
 
 <script>
-  // إظهار ملاحظة الآيفون وإخفاء زر التحميل على أجهزة غير أندرويد
+  // جلب رابط تحميل التطبيق من إعدادات المتجر (مصدر واحد: حقل «رابط تحميل التطبيق» باللوحة)
+  (function(){
+    var FB = "https://mystore07-95845-default-rtdb.asia-southeast1.firebasedatabase.app";
+    fetch(FB + "/storeData/settings/appDownloadUrl.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(url){
+        if (!url || typeof url !== "string") return;
+        var btn = document.getElementById("dlBtn");
+        var txt = document.getElementById("dlBtnText");
+        btn.href = url;
+        var isTelegram = /t\.me\/|telegram\.me\//i.test(url);
+        if (isTelegram && txt) txt.textContent = "تحميل التطبيق من تلغرام";
+        // لرابط التنزيل المباشر نضيف خاصية التنزيل
+        if (!isTelegram) btn.setAttribute("download", "");
+      })
+      .catch(function(){});
+  })();
+
+  // إظهار ملاحظة الآيفون على أجهزة آبل
   (function(){
     var ua = navigator.userAgent || "";
-    var isAndroid = /Android/i.test(ua);
     var isIOS = /iPhone|iPad|iPod/i.test(ua);
-    if (isIOS || (!isAndroid && !/Mobile/i.test(ua))) {
-      if (isIOS) {
-        document.getElementById("iosNote").style.display = "block";
-        document.getElementById("dlBtn").style.opacity = ".55";
-      }
+    if (isIOS) {
+      document.getElementById("iosNote").style.display = "block";
+      document.getElementById("dlBtn").style.opacity = ".55";
     }
   })();
 </script>

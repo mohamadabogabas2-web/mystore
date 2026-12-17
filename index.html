@@ -1067,7 +1067,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.17.02";
+    const STORE_BUILD_VERSION = "2026.12.17.03";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -1682,6 +1682,11 @@
         return { directUrl: url, platform: "GitHub" };
       }
 
+      // تلغرام: رابط قناة/منشور — يُفتح في تطبيق تلغرام (لا يُنزّل كملف)
+      if (url.includes("t.me/") || url.includes("telegram.me/") || url.includes("telegram.org")) {
+        return { directUrl: url, platform: "تلغرام", openOnly: true };
+      }
+
       return { directUrl: url, platform: "APK مباشر" };
     }
 
@@ -1742,14 +1747,16 @@
           window.location.href = "median://window/open?url=" + encodeURIComponent(info.directUrl) + "&mode=external";
           return;
         } catch (e) {}
-        // 3) أمر التنزيل الأصلي كحل أخير
-        try {
-          if (median.share && typeof median.share.downloadFile === "function") {
-            median.share.downloadFile({ url: info.directUrl, open: true });
-            showToast("⬇️ جارٍ تنزيل التطبيق...");
-            return;
-          }
-        } catch (e) {}
+        // 3) أمر التنزيل الأصلي كحل أخير (ليس لروابط تلغرام — هي تُفتح فقط)
+        if (!info.openOnly) {
+          try {
+            if (median.share && typeof median.share.downloadFile === "function") {
+              median.share.downloadFile({ url: info.directUrl, open: true });
+              showToast("⬇️ جارٍ تنزيل التطبيق...");
+              return;
+            }
+          } catch (e) {}
+        }
       }
       navigateToDownloadUrl(info.directUrl);
     }
