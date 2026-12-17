@@ -487,6 +487,17 @@
     </div>
   </div>
 
+  <!-- نافذة الموقع والتواصل -->
+  <div id="contactLocationModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3" onclick="if(event.target===this)closeContactLocationModal()">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-sm space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-black text-lg text-slate-900">📍 الموقع والتواصل</h3>
+        <button onclick="closeContactLocationModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold">✕</button>
+      </div>
+      <div id="contactLocationBody" class="space-y-2.5"></div>
+    </div>
+  </div>
+
   <!-- نافذة طلبات الزبون السابقة -->
   <div id="customerOrdersModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[85vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
@@ -910,6 +921,18 @@
               <input type="time" id="setCloseTime" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             </div>
           </div>
+          <label class="sm:col-span-2 flex items-center gap-2 text-xs font-bold text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2.5 cursor-pointer">
+            <input type="checkbox" id="setManualClosed" class="w-4 h-4 accent-rose-600" />
+            <span>🔴 إغلاق المتجر مؤقتاً (يمنع الطلبات الآن بغضّ النظر عن أوقات العمل)</span>
+          </label>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف للاتصال:</label>
+            <input type="text" id="setStorePhone" dir="ltr" placeholder="مثال: 0991234567" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">رابط الموقع على خرائط جوجل:</label>
+            <input type="url" id="setMapUrl" dir="ltr" placeholder="الصق رابط موقع متجرك من Google Maps" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
           <div class="sm:col-span-2">
             <label class="block text-xs font-bold text-slate-700 mb-1">مناطق التوصيل ورسومها (كل سطر: المنطقة = الرسوم):</label>
             <textarea id="setDeliveryAreas" rows="3" dir="rtl" placeholder="دمشق = 3&#10;ريف دمشق = 5" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
@@ -1064,7 +1087,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.17.04";
+    const STORE_BUILD_VERSION = "2026.12.17.05";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -1869,13 +1892,19 @@
       setActiveNav("home");
     }
 
+    // منتج عليه خصم (سعر قديم أعلى من الحالي)
+    function hasDiscount(p){ return p && p.oldPrice != null && Number(p.oldPrice) > Number(p.price); }
+
     function renderCategories() {
-      const cats = ["الكل", ...[...new Set((storeState.products || []).filter(isPublished).map(p => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"))];
+      const pubs = (storeState.products || []).filter(isPublished);
+      const hasOffers = pubs.some(hasDiscount);
+      const baseCats = [...new Set(pubs.map(p => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"));
+      const cats = ["الكل", ...(hasOffers ? ["عروض"] : []), ...baseCats];
       const bar = document.getElementById("categoriesBar");
       bar.innerHTML = cats.map(cat => {
         const active = selectedCategory === cat && !showOnlyFavorites;
-        const emoji = cat === "الكل" ? "🛒" : catStyle(cat)[1];
-        const tint = cat === "الكل" ? "#E7F3EE" : catTint(cat);
+        const emoji = cat === "الكل" ? "🛒" : cat === "عروض" ? "🏷️" : catStyle(cat)[1];
+        const tint = cat === "الكل" ? "#E7F3EE" : cat === "عروض" ? "#FEE2E2" : catTint(cat);
         return `<button onclick="selectCategory('${cat}')" class="cat-tile ${active ? 'on' : ''}">
           <span class="ci" style="background:${tint}">${emoji}</span>
           <span>${cat}</span>
@@ -2125,6 +2154,9 @@
       if (showOnlyFavorites) {
         list = list.filter(p => favorites.includes(p.id));
         document.getElementById("productsSectionTitle").textContent = "❤️ المنتجات المفضلة";
+      } else if (selectedCategory === "عروض") {
+        list = list.filter(hasDiscount);
+        document.getElementById("productsSectionTitle").textContent = "🏷️ العروض";
       } else if (selectedCategory !== "الكل") {
         list = list.filter(p => p.category === selectedCategory);
         document.getElementById("productsSectionTitle").textContent = selectedCategory;
@@ -2484,6 +2516,7 @@
     }
 
     function isStoreOpen() {
+      if (storeState.settings?.manualClosed) return false; // إغلاق مؤقت يدوي
       const o = storeState.settings?.openTime, c = storeState.settings?.closeTime;
       if (!o || !c) return true;
       const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + (m || 0); };
@@ -2497,10 +2530,16 @@
       return (o && c) ? `أوقات العمل من ${o} إلى ${c}` : "";
     }
 
+    function closedMessage() {
+      if (storeState.settings?.manualClosed) return "🔴 المتجر مغلق مؤقتاً";
+      const h = hoursText();
+      return "🔴 المتجر مغلق الآن" + (h ? " — " + h : "");
+    }
+
     function updateStoreOpenBanner() {
       const el = document.getElementById("storeClosedBanner");
       if (!el) return;
-      if (!isStoreOpen()) { el.textContent = "🔴 المتجر مغلق الآن — " + hoursText(); el.classList.remove("hidden"); }
+      if (!isStoreOpen()) { el.textContent = closedMessage(); el.classList.remove("hidden"); }
       else el.classList.add("hidden");
     }
 
@@ -2520,7 +2559,7 @@
       const notice = document.getElementById("cartOrderNotice");
       if (!btn || !notice) return;
       let msg = null;
-      if (!isStoreOpen()) msg = "🔴 المتجر مغلق الآن — " + hoursText();
+      if (!isStoreOpen()) msg = closedMessage();
       else {
         const minOrder = Number(storeState.settings?.minOrder || 0);
         if (minOrder > 0 && subtotal > 0 && subtotal < minOrder)
@@ -2892,7 +2931,7 @@
 
     async function submitOrder() {
       if (cart.length === 0) { showToast("⚠️ السلة فارغة!"); return; }
-      if (!isStoreOpen()) { showToast("🔴 المتجر مغلق الآن — " + hoursText()); return; }
+      if (!isStoreOpen()) { showToast(closedMessage()); return; }
       const minOrderV = Number(storeState.settings?.minOrder || 0);
       if (minOrderV > 0 && lastCartSubtotal < minOrderV) { showToast(`⚠️ الحد الأدنى للطلب ${formatPrimaryAmount(minOrderV)}`); return; }
       const stockProblem = getCartStockProblem();
@@ -2910,6 +2949,8 @@
       if (!name || !phone || !address) { showToast("⚠️ يرجى تعبئة الاسم والهاتف والعنوان"); return; }
 
       const order = buildOrderObject();
+      // معرّف إشعار الزبون (داخل التطبيق) حتى نعلمه عند تغيّر حالة الطلب
+      try { const _pid = await getPushSubId(); if (_pid) order.pushId = _pid; } catch (e) {}
       sendTelegramOrder(order);
       const mode = storeState.settings?.orderMode || "both";
       const fbUrl = (storeState.settings?.firebaseUrl || "").replace(/\/+$/, "");
@@ -3122,7 +3163,23 @@
 
     // أسماء بديلة للتوافق مع أي استدعاء قديم
     function contactStoreWhatsApp() { openChat(); }
-    function openContactModal() { openChat(); }
+    function openContactModal() {
+      const s = storeState.settings || {};
+      const phone = String(s.storePhone || s.whatsapp || "").trim();
+      const wa = String(s.whatsapp || "").replace(/[^0-9]/g, "");
+      const map = String(s.mapUrl || "").trim();
+      let html = "";
+      if (phone) html += `<a href="tel:${phone.replace(/[^0-9+]/g, "")}" class="flex items-center gap-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-black text-emerald-800"><span class="text-xl">📞</span><span>اتصل بنا</span><span class="mr-auto text-xs text-emerald-600" dir="ltr">${phone}</span></a>`;
+      if (wa) html += `<a href="https://wa.me/${wa}" target="_blank" rel="noopener" class="flex items-center gap-3 p-3 rounded-xl bg-green-50 border border-green-200 text-sm font-black text-green-800"><span class="text-xl">💬</span><span>واتساب</span></a>`;
+      if (map) html += `<a href="${map}" target="_blank" rel="noopener" class="flex items-center gap-3 p-3 rounded-xl bg-blue-50 border border-blue-200 text-sm font-black text-blue-800"><span class="text-xl">📍</span><span>موقعنا على الخريطة</span></a>`;
+      html += `<button onclick="closeContactLocationModal(); openChat()" class="w-full flex items-center gap-3 p-3 rounded-xl bg-slate-100 border border-slate-200 text-sm font-black text-slate-800"><span class="text-xl">💭</span><span>دردشة مباشرة معنا</span></button>`;
+      if (!phone && !wa && !map) html = `<p class="text-center text-xs text-slate-500 pb-2">معلومات التواصل لم تُضَف بعد.</p>` + html;
+      document.getElementById("contactLocationBody").innerHTML = html;
+      document.getElementById("contactLocationModal").classList.remove("hidden");
+    }
+    function closeContactLocationModal() {
+      document.getElementById("contactLocationModal").classList.add("hidden");
+    }
 
     function openChat() {
       const p = customerProfile || {};
@@ -3558,6 +3615,9 @@
       document.getElementById("setMinOrder").value = s.minOrder ?? 0;
       document.getElementById("setOpenTime").value = s.openTime || "";
       document.getElementById("setCloseTime").value = s.closeTime || "";
+      document.getElementById("setManualClosed").checked = !!s.manualClosed;
+      document.getElementById("setStorePhone").value = s.storePhone || "";
+      document.getElementById("setMapUrl").value = s.mapUrl || "";
       document.getElementById("setDeliveryAreas").value = s.deliveryAreas || "";
       document.getElementById("setSecondaryEnabled").checked = s.secondaryCurrencyEnabled !== false;
       document.getElementById("setSecondaryCurrency").value = s.secondaryCurrency || "ل.س جديدة";
@@ -3605,6 +3665,9 @@
         minOrder: Number(document.getElementById("setMinOrder").value || 0),
         openTime: document.getElementById("setOpenTime").value,
         closeTime: document.getElementById("setCloseTime").value,
+        manualClosed: document.getElementById("setManualClosed").checked,
+        storePhone: document.getElementById("setStorePhone").value.trim(),
+        mapUrl: document.getElementById("setMapUrl").value.trim(),
         deliveryAreas: document.getElementById("setDeliveryAreas").value.trim(),
         secondaryCurrencyEnabled: document.getElementById("setSecondaryEnabled").checked,
         secondaryCurrency: document.getElementById("setSecondaryCurrency").value.trim() || "ل.س جديدة",
@@ -3886,6 +3949,18 @@
       } catch (e) {}
     }
 
+    // إشعار زبون واحد عبر الـ worker (عند تغيّر حالة طلبه)
+    function notifyCustomerPush(subId, title, message) {
+      try {
+        const workerUrl = (storeState.settings?.pushWorkerUrl || "").replace(/\/+$/, "");
+        if (!workerUrl || !subId) return;
+        fetch(workerUrl, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ subId, title, message: String(message || "").slice(0, 160) })
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
     function orderBeep() {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -4080,6 +4155,11 @@
         });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const o = adminOrders.find(x => x.id === id); if (o) o.status = status;
+        // إشعار الزبون بتغيّر حالة طلبه (إن كان عنده إشعارات)
+        if (o && o.pushId) {
+          const msgMap = { confirmed: "✅ تم تأكيد طلبك وجارٍ تجهيزه", done: "📦 تم تسليم طلبك — شكراً لك!", rejected: "✖ نعتذر، تم رفض طلبك" };
+          if (msgMap[status]) notifyCustomerPush(o.pushId, "ماركت أبو جبس", msgMap[status]);
+        }
         renderAdminOrders();
         showToast("تم تحديث حالة الطلب");
       } catch (e) { showToast("❌ تعذّر تحديث الحالة"); }
