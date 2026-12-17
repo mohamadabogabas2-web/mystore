@@ -153,12 +153,9 @@
         تصفّح، أضف للسلة، واطلب — ويوصلك لباب البيت.
       </p>
       <div class="flex flex-wrap items-center gap-2.5 mt-4">
-        <button onclick="triggerDirectAppDownload()" class="px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm flex items-center gap-2 shadow-lg" style="background:var(--honey);color:#3a2a06">
+        <button onclick="openInstallPage()" class="px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm flex items-center gap-2 shadow-lg" style="background:var(--honey);color:#3a2a06">
           <span>⬇️ تحميل التطبيق</span>
           <span id="platformBadge" class="text-[10px] px-2 py-0.5 rounded-md" style="background:rgba(0,0,0,.15)">APK</span>
-        </button>
-        <button onclick="openInstallPage()" class="px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white font-bold text-xs">
-          ℹ️ طريقة التثبيت
         </button>
         <div id="exchangeRateBanner" class="inline-flex items-center gap-1.5 bg-white/10 text-[11px] font-bold px-2.5 py-2 rounded-xl" style="color:#FCE9C6">
           <span>💱</span>
@@ -201,7 +198,7 @@
         <p class="text-xs text-slate-400 mt-1">جميع الحقوق محفوظة &copy; <span id="currentYear">2026</span></p>
       </div>
       <div class="flex flex-wrap items-center justify-center gap-3 text-xs">
-        <button onclick="openAppInstallModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold">📲 تحميل التطبيق</button>
+        <button onclick="openInstallPage()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold">📲 تحميل التطبيق</button>
         <button onclick="openContactModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">💬 تواصل معنا</button>
       </div>
     </div>
@@ -1067,7 +1064,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.17.03";
+    const STORE_BUILD_VERSION = "2026.12.17.04";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
