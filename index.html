@@ -205,7 +205,7 @@
   </footer>
 
   <!-- زر التواصل العائم (محادثة داخل التطبيق) -->
-  <button id="floatingContactBtn" onclick="openChat()" title="تواصل معنا" class="fixed bottom-20 left-4 z-30 px-4 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-xl flex items-center gap-2 transition transform hover:scale-105">
+  <button id="floatingContactBtn" onclick="openContactModal()" title="تواصل معنا" class="fixed bottom-20 left-4 z-30 px-4 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-xl flex items-center gap-2 transition transform hover:scale-105">
     <span class="text-lg leading-none">💬</span>
     <span>تواصل معنا</span>
     <span id="chatUnreadDot" class="hidden absolute -top-1 -right-1 w-3.5 h-3.5 bg-rose-500 border-2 border-white rounded-full"></span>
@@ -1087,7 +1087,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.17.05";
+    const STORE_BUILD_VERSION = "2026.12.18.01";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
