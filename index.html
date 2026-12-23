@@ -1087,7 +1087,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.18.01";
+    const STORE_BUILD_VERSION = "2026.12.23.01";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -4032,16 +4032,62 @@
     function printInvoice(id) {
       const o = adminOrders.find(x => x.id === id);
       if (!o) return;
-      const rows = (o.items || []).map((it, i) =>
-        `<tr><td>${i + 1}</td><td style="text-align:right">${escapeHtml(it.name)}${it.option ? ` (${escapeHtml(it.option)})` : ""}</td><td>${escapeHtml(it.qty)}</td><td>${formatPrimaryAmount(it.price)}</td><td>${formatPrimaryAmount(it.price * it.qty)}</td></tr>`).join("");
-      const store = storeState.settings?.storeName || "المتجر";
-      const html = `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>فاتورة ${store}</title>
-      <style>body{font-family:Tahoma,Arial;padding:24px;color:#111}h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}th,td{border:1px solid #ccc;padding:7px;text-align:center}th{background:#f1f5f9}.tot{font-size:16px;font-weight:bold;margin-top:12px;text-align:left}.info{margin-top:10px;font-size:13px;line-height:1.9}</style></head>
-      <body><h1>🛍️ ${store}</h1><div class="info">
-      <b>التاريخ:</b> ${escapeHtml(o.dateText || "")}<br><b>الزبون:</b> ${escapeHtml(o.name || "")}<br><b>الهاتف:</b> ${escapeHtml(o.phone || "")}<br><b>العنوان:</b> ${escapeHtml(o.address || "")}${o.note ? `<br><b>ملاحظة:</b> ${escapeHtml(o.note)}` : ""}</div>
-      <table><thead><tr><th>#</th><th>المنتج</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>${rows}</tbody></table>
-      ${o.cost ? `<div style="margin-top:10px;font-size:13px;line-height:2;text-align:left">المجموع الفرعي: ${escapeHtml(o.cost.subtotal)}<br>${o.cost.discount ? `الخصم${o.cost.coupon ? ` (${escapeHtml(o.cost.coupon)})` : ""}: -${escapeHtml(o.cost.discount)}<br>` : ""}التوصيل${o.cost.shippingArea ? ` (${escapeHtml(o.cost.shippingArea)})` : ""}: ${escapeHtml(o.cost.shipping)}</div>` : ""}
-      <div class="tot">الإجمالي النهائي: ${o.cost ? escapeHtml(o.cost.total) : escapeHtml(o.total || "")}</div>
+      const s = storeState.settings || {};
+      const store = s.storeName || "المتجر";
+      const ref = String(o.id || "").slice(-6).toUpperCase();
+      const rows = (o.items || []).map(it => {
+        const line = Number(it.price) * Number(it.qty);
+        return `<div class="it">
+          <div class="nm">${escapeHtml(it.name)}${it.option ? ` <span class="opt">(${escapeHtml(it.option)})</span>` : ""}</div>
+          <div class="ln"><span>${escapeHtml(it.qty)} × ${formatPrimaryAmount(it.price)}</span><span class="b">${formatPrimaryAmount(line)}</span></div>
+        </div>`;
+      }).join("");
+      const totalVal = o.cost ? o.cost.total : (o.total || "");
+      const html = `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>إيصال ${escapeHtml(store)}</title>
+      <style>
+        @page { size: 80mm auto; margin: 0; }
+        * { box-sizing: border-box; }
+        body { width: 80mm; margin: 0; padding: 4mm 3mm; font-family: Tahoma, Arial, sans-serif; color: #000; font-size: 12px; line-height: 1.5; -webkit-print-color-adjust: exact; }
+        .ctr { text-align: center; }
+        .name { font-size: 18px; font-weight: 900; }
+        .sub { font-size: 11px; }
+        .hr { border-top: 1px dashed #000; margin: 6px 0; }
+        .row { display: flex; justify-content: space-between; gap: 8px; }
+        .info { font-size: 11px; line-height: 1.7; }
+        .it { margin-bottom: 5px; }
+        .nm { font-weight: 700; }
+        .opt { font-weight: 400; font-size: 11px; }
+        .ln { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; }
+        .b { font-weight: 700; }
+        .tot { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 900; margin-top: 4px; }
+        .pay { font-size: 11px; margin-top: 4px; font-weight: 700; }
+        .foot { text-align: center; font-size: 11px; margin-top: 8px; }
+      </style></head><body>
+        <div class="ctr">
+          <div class="name">🛍️ ${escapeHtml(store)}</div>
+          ${s.storePhone ? `<div class="sub">📞 ${escapeHtml(s.storePhone)}</div>` : ""}
+        </div>
+        <div class="hr"></div>
+        <div class="info">
+          <div class="row"><span>رقم الطلب</span><span>#${ref}</span></div>
+          <div class="row"><span>التاريخ</span><span>${escapeHtml(o.dateText || "")}</span></div>
+          <div>الزبون: ${escapeHtml(o.name || "")}</div>
+          <div>الهاتف: ${escapeHtml(o.phone || "")}</div>
+          ${o.address ? `<div>العنوان: ${escapeHtml(o.address)}${o.area ? ` (${escapeHtml(o.area)})` : ""}</div>` : ""}
+          ${o.note ? `<div>ملاحظة: ${escapeHtml(o.note)}</div>` : ""}
+        </div>
+        <div class="hr"></div>
+        ${rows}
+        <div class="hr"></div>
+        ${o.cost ? `
+          <div class="ln"><span>المجموع الفرعي</span><span>${escapeHtml(o.cost.subtotal || "")}</span></div>
+          ${o.cost.discount ? `<div class="ln"><span>الخصم${o.cost.coupon ? ` (${escapeHtml(o.cost.coupon)})` : ""}</span><span>-${escapeHtml(o.cost.discount)}</span></div>` : ""}
+          <div class="ln"><span>التوصيل${o.cost.shippingArea ? ` (${escapeHtml(o.cost.shippingArea)})` : ""}</span><span>${escapeHtml(o.cost.shipping || "")}</span></div>
+        ` : ""}
+        <div class="tot"><span>الإجمالي</span><span>${escapeHtml(totalVal)}</span></div>
+        ${o.payment ? `<div class="pay">💳 ${escapeHtml(o.payment.label || "")}${o.payment.ref ? ` (إشعار: ${escapeHtml(o.payment.ref)})` : ""}</div>` : ""}
+        <div class="hr"></div>
+        <div class="foot">🌟 شكراً لتسوّقكم من ${escapeHtml(store)} 🌟</div>
       </body></html>`;
       const w = window.open("", "_blank");
       if (w) { w.document.write(html); w.document.close(); w.focus(); setTimeout(() => { try { w.print(); } catch (e) {} }, 400); }
