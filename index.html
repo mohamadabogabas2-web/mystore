@@ -1087,7 +1087,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.24.02";
+    const STORE_BUILD_VERSION = "2026.12.24.03";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -4080,10 +4080,10 @@
         #rcptPrintHolder { display: none; }
         @media print {
           @page { size: 80mm auto; margin: 0; }
-          html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; width: 80mm !important; }
+          /* Force LTR on the page so the receipt pins to the PHYSICAL LEFT (the site is RTL, which was pushing it to the right = off the thermal print strip). Text inside stays RTL. */
+          html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; direction: ltr !important; width: auto !important; }
           body > *:not(#rcptPrintHolder) { display: none !important; }
-          /* Pin the receipt to the LEFT edge (not centered) so it lands inside the thermal printer's print strip even if the paper is set to A4/Letter */
-          #rcptPrintHolder { display: block !important; position: static !important; width: 72mm !important; margin: 0 auto 0 0 !important; padding: 3mm 2mm !important; direction: rtl; color: #000 !important; background: #fff !important; font-family: Tahoma, Arial, sans-serif; font-size: 12px; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          #rcptPrintHolder { display: block !important; position: static !important; width: 72mm !important; max-width: 72mm !important; margin: 0 !important; padding: 3mm 2mm !important; direction: rtl !important; text-align: right; color: #000 !important; background: #fff !important; font-family: Tahoma, Arial, sans-serif; font-size: 12px; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           #rcptPrintHolder .rc-ctr { text-align: center; }
           #rcptPrintHolder .rc-name { font-size: 18px; font-weight: 900; }
           #rcptPrintHolder .rc-sub { font-size: 11px; }
