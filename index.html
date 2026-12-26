@@ -680,7 +680,7 @@
             <input type="number" step="0.01" id="prodOldPrice" placeholder="السعر القديم (اختياري)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input type="text" id="prodCategory" required placeholder="التصنيف (مثلاً: إلكترونيات)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            <input type="text" id="prodCategory" required oninput="autoByWeightForProduce()" placeholder="التصنيف (مثلاً: خضار وفواكه)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
             <input type="text" id="prodOptions" placeholder="خيارات مفصولة بفاصلة (S, M, L)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
             <label class="flex items-center gap-2 text-xs font-bold text-slate-700 px-2 cursor-pointer">
               <input type="checkbox" id="prodFeatured" class="w-4 h-4 accent-slate-900" />
@@ -1076,7 +1076,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.25.01";
+    const STORE_BUILD_VERSION = "2026.12.26.01";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -1967,7 +1967,7 @@
       [["موالح", "مكسرات", "فستق", "لوز", "كاجو", "بزر", "بندق", "جوز"], "#d97706", "🥜"],
       [["منظف", "تنظيف", "صابون", "مسحوق", "جلي", "كلور", "معطر"], "#0d9488", "🧴"],
       [["اكل", "أكل", "وجب", "معلب", "معكرون", "رز", "أرز", "برغل", "طحين", "سكر", "زيت", "صلصة", "بقول", "عدس"], "#dc2626", "🍪"],
-      [["خضار", "خضر", "فواكه", "فاكهة", "فروت"], "#16a34a", "🥬"],
+      [["خضار", "خضروات", "خضر", "فواكه", "فواكة", "فاكهة", "فواك", "فروت"], "#16a34a", "🥬"],
       [["حلو", "حلوى", "شوكولا", "بسكويت", "كيك", "شيبس", "علكة", "مصاص"], "#db2777", "🍫"],
       [["بهار", "توابل", "بزار", "فلفل", "كمون", "قرفة", "كركم", "زعتر"], "#c2410c", "🌶️"],
       [["زهور", "اعشاب", "أعشاب", "عشب", "بابونج", "يانسون", "زهورات"], "#4d7c0f", "🌿"],
@@ -1988,6 +1988,18 @@
         if (keys.some(k => c.includes(k))) return [color, icon];
       }
       return [hashColor(c || "منتج"), "🛒"];
+    }
+    // هل التصنيف خضار/فواكه؟ (يُباع بالوزن افتراضياً)
+    function isProduceCategory(cat){
+      const c = String(cat || "");
+      return ["خضار", "خضروات", "خضر", "فواكه", "فواكة", "فاكهة", "فواك", "فروت"].some(k => c.includes(k));
+    }
+    // عند اختيار صنف خضار/فواكه في نموذج الإضافة، فعّل "يُباع بالوزن" تلقائياً (يبقى بإمكان المدير إلغاؤه)
+    function autoByWeightForProduce(){
+      const catEl = document.getElementById("prodCategory");
+      const cbEl = document.getElementById("prodByWeight");
+      if (!catEl || !cbEl) return;
+      if (isProduceCategory(catEl.value) && !cbEl.checked) cbEl.checked = true;
     }
     function shadeColor(hex, light){
       // يغمّق أو يفتّح لون hex أو hsl بسيط للتدرّج؛ نعيد نفس اللون إن لم يكن hex
