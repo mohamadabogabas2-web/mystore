@@ -49,6 +49,8 @@
     .pcard:hover { transform:translateY(-3px); box-shadow:0 14px 26px -12px rgba(18,113,78,.22); }
     .ptile { height:116px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:46px; position:relative; overflow:hidden; background-size:cover; background-position:center; }
     .ptile-photo { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; }
+    .oitem-ph { position:relative; display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; min-width:34px; border-radius:9px; overflow:hidden; font-size:16px; flex:0 0 auto; }
+    .oitem-thumb { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
     .padd { width:40px; height:40px; border-radius:13px; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:700; box-shadow:0 7px 14px rgba(18,113,78,.3); flex-shrink:0; }
     /* الشريط السفلي */
     #bottomNav { background: rgba(255,255,255,.92) !important; backdrop-filter: blur(12px); border-top:1px solid var(--line) !important; box-shadow:0 -4px 20px rgba(30,36,31,.06) !important; }
@@ -1076,7 +1078,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.26.01";
+    const STORE_BUILD_VERSION = "2026.12.26.02";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -2105,6 +2107,20 @@
       } else {
         imgs.forEach(load);
       }
+    }
+
+    // صورة مصغّرة لعنصر الطلب في لوحة الإدارة (نفس منطق صور شبكة المنتجات: رابط خارجي / صورة مرفوعة كسولة / أيقونة الصنف)
+    function orderItemThumb(it){
+      const p = (storeState.products || []).find(x => x.id === (it && it.id)) || null;
+      const emoji = p ? catStyle(p.category)[1] : "🛒";
+      const tint = p ? catTint(p.category) : "#f1f5f9";
+      const ext = p ? productExternalUrl(p) : "";
+      const lazyImg = (p && !ext && p.hasImg) ? p.id : "";
+      const photo = ext || (p && !lazyImg ? barcodePhotoUrl(p) : "");
+      const img = photo
+        ? `<img src="${photo}" loading="lazy" alt="" class="oitem-thumb" onerror="this.remove()" />`
+        : (lazyImg ? `<img data-imgid="${lazyImg}" alt="" class="oitem-thumb" />` : "");
+      return `<span class="oitem-ph" style="background:${tint}"><span class="oitem-emoji">${emoji}</span>${img}</span>`;
     }
 
     // رفع صورة منتج إلى العقدة المنفصلة (مصادقة المدير)
@@ -4204,7 +4220,7 @@
       list.innerHTML = view.map(o => {
         const st = o.status || "new";
         const stColor = st === "new" ? "bg-amber-100 text-amber-800" : st === "confirmed" ? "bg-sky-100 text-sky-800" : st === "rejected" ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-800";
-        const itemsHtml = (o.items || []).map(it => `<div class="flex justify-between gap-2"><span>${escapeHtml(it.name)}${it.option ? ` (${escapeHtml(it.option)})` : ''} × ${escapeHtml(it.qty)}</span><span class="text-slate-500">${formatPrimaryAmount(it.price * it.qty)}</span></div>`).join("");
+        const itemsHtml = (o.items || []).map(it => `<div class="flex items-center justify-between gap-2"><span class="flex items-center gap-2 min-w-0">${orderItemThumb(it)}<span class="truncate">${escapeHtml(it.name)}${it.option ? ` (${escapeHtml(it.option)})` : ''} × ${escapeHtml(it.qty)}</span></span><span class="text-slate-500 whitespace-nowrap">${formatPrimaryAmount(it.price * it.qty)}</span></div>`).join("");
         const phoneDigits = String(o.phone || "").replace(/[^0-9]/g, "");
         const oid = jsStr(o.id);
         return `
@@ -4239,6 +4255,7 @@
             </div>
           </div>`;
       }).join("");
+      hydrateLazyImages();
     }
 
     function forwardOrderWhatsApp(id) {
