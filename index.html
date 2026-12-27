@@ -1081,7 +1081,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.27.02";
+    const STORE_BUILD_VERSION = "2026.12.27.03";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -2545,9 +2545,23 @@
       return close > open ? (cur >= open && cur < close) : (cur >= open || cur < close);
     }
 
+    // تحويل الوقت من نظام 24 ساعة ("21:00") إلى نظام 12 ساعة بالعربي ("9:00 مساءً")
+    function fmt12(t) {
+      if (!t || typeof t !== "string" || !t.includes(":")) return t || "";
+      let [h, m] = t.split(":").map(Number);
+      if (isNaN(h)) return t;
+      m = isNaN(m) ? 0 : m;
+      let period;
+      if (h === 0) { period = "صباحاً"; h = 12; }
+      else if (h < 12) { period = "صباحاً"; }
+      else if (h === 12) { period = "ظهراً"; }
+      else { period = "مساءً"; h = h - 12; }
+      return `${h}:${m.toString().padStart(2, "0")} ${period}`;
+    }
+
     function hoursText() {
       const o = storeState.settings?.openTime, c = storeState.settings?.closeTime;
-      return (o && c) ? `أوقات العمل من ${o} إلى ${c}` : "";
+      return (o && c) ? `أوقات العمل من ${fmt12(o)} إلى ${fmt12(c)}` : "";
     }
 
     function closedMessage() {
