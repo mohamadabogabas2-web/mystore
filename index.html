@@ -622,6 +622,14 @@
         <input id="editOrderNote" placeholder="ملاحظة (اختياري)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
         <div class="text-xs font-black text-slate-700 pt-1">الأصناف (عدّل الكمية أو احذف صنف):</div>
         <div id="editOrderItems" class="space-y-2"></div>
+
+        <!-- إضافة منتج للطلب -->
+        <button type="button" onclick="toggleEditAddProduct()" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black">➕ إضافة منتج للطلب</button>
+        <div id="editAddProductPanel" class="hidden border border-indigo-200 rounded-xl p-2 space-y-2 bg-indigo-50/50">
+          <input id="editAddSearch" oninput="renderEditAddResults()" placeholder="🔍 ابحث عن منتج بالاسم أو الباركود..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          <div id="editAddResults" class="max-h-44 overflow-y-auto space-y-1"></div>
+        </div>
+
         <div class="flex items-center justify-between border-t border-slate-100 pt-3">
           <span class="text-sm font-black text-slate-900">الإجمالي:</span>
           <span id="editOrderTotalLabel" class="text-sm font-black text-emerald-700"></span>
@@ -1081,7 +1089,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.27.03";
+    const STORE_BUILD_VERSION = "2026.12.29.02";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -3003,6 +3011,20 @@
         if (saved) notifyAdminPush("🛒 طلب جديد", name + " — " + (order.total || ""));
       }
 
+      // اضمن وجود سجل دردشة للزبون (باسمه ورقمه) حتى يقدر المدير يتواصل معه من داخل التطبيق من صفحة الطلب
+      if (fbUrl) {
+        try {
+          const _cid = ensureChatId();
+          if (_cid) {
+            fetch(`${fbUrl}/chats/${_cid}.json`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name: name, phone: phone })
+            }).catch(() => {});
+          }
+        } catch (e) {}
+      }
+
       // سجل محلي للزبون
       try {
         const pastOrders = JSON.parse(localStorage.getItem(ORDERS_KEY) || "[]");
@@ -3861,8 +3883,9 @@
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = (await res.json()) || {};
         adminChats = Object.entries(data).map(([id, c]) => ({ id, ...c })).sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+        const realChats = adminChats.filter(c => c.lastText || c.lastAt || c.storeUnread);
         const unread = adminChats.filter(c => c.storeUnread).length;
-        msg.textContent = adminChats.length ? `المحادثات: ${adminChats.length} · غير المقروءة: ${unread}` : "لا توجد محادثات بعد.";
+        msg.textContent = realChats.length ? `المحادثات: ${realChats.length} · غير المقروءة: ${unread}` : "لا توجد محادثات بعد.";
         const maxT = adminChats.reduce((m, c) => Math.max(m, c.lastAt || 0), 0);
         lastMsgSeen = Math.max(lastMsgSeen, maxT);
         localStorage.setItem("aj_last_msg_seen", String(lastMsgSeen));
@@ -3874,9 +3897,10 @@
     function renderAdminMessages() {
       const list = document.getElementById("adminMessagesList");
       const q = (document.getElementById("adminMessageSearch")?.value || "").trim().toLowerCase();
-      let view = adminChats;
+      // أظهر فقط المحادثات التي فيها رسائل فعلية (نخفي سجلات الطلبات التلقائية الفارغة)
+      let view = (adminChats || []).filter(c => c.lastText || c.lastAt || c.storeUnread);
       if (q) view = view.filter(c => String(c.name || "").toLowerCase().includes(q) || String(c.phone || "").includes(q));
-      if (!adminChats.length) { list.innerHTML = ""; return; }
+      if (!view.length) { list.innerHTML = `<p class="text-center text-xs text-slate-400 py-4 font-bold">لا توجد محادثات بعد.</p>`; return; }
       if (!view.length) { list.innerHTML = `<p class="text-center text-xs text-slate-400 py-4 font-bold">لا توجد محادثات مطابقة.</p>`; return; }
       list.innerHTML = view.map(c => {
         const unread = c.storeUnread;
@@ -3925,6 +3949,21 @@
       document.getElementById("adminChatModal").classList.add("hidden");
       currentAdminChatId = null;
       renderAdminMessages();
+    }
+
+    // فتح محادثة الزبون داخل التطبيق انطلاقاً من الطلب (مطابقة بالرقم)
+    async function contactOrderCustomer(phone, name) {
+      const norm = s => String(s || "").replace(/[^0-9]/g, "");
+      const ph = norm(phone);
+      if (!ph) { showToast("لا يوجد رقم لهذا الزبون"); return; }
+      // حمّل المحادثات إن لم تكن محمّلة
+      if (!adminChats || !adminChats.length) {
+        showToast("⏳ جارِ فتح المحادثة...");
+        try { await loadAdminMessages(); } catch (e) {}
+      }
+      let chat = (adminChats || []).find(c => norm(c.phone) === ph);
+      if (chat) { openAdminChat(chat.id); return; }
+      showToast("💬 لا توجد محادثة داخل التطبيق لهذا الزبون بعد (غالباً طلب قديم). تتوفّر تلقائياً مع الطلبات الجديدة.");
     }
 
     async function loadAdminChatThread() {
@@ -4260,6 +4299,7 @@
               <div class="flex justify-between font-black text-slate-900 text-xs pt-0.5"><span>الإجمالي</span><span>${o.cost ? escapeHtml(o.cost.total) : escapeHtml(o.total || '')}</span></div>
             </div>
             <div class="flex flex-wrap gap-1.5 pt-1">
+              ${phoneDigits ? `<button onclick="contactOrderCustomer('${jsStr(o.phone || '')}','${jsStr(o.name || '')}')" class="px-2.5 py-1.5 rounded-lg bg-violet-600 text-white text-[11px] font-bold">💬 تواصل مع الزبون</button>` : ''}
               <button onclick="forwardOrderWhatsApp('${oid}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">↪️ تحويل لواتساب</button>
               ${phoneDigits ? `<a href="https://wa.me/${phoneDigits}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold">📞 واتساب الزبون</a>` : ''}
               ${phoneDigits ? `<button onclick="sendCustomerInvoice('${oid}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-100 text-indigo-700 text-[11px] font-bold">📄 فاتورة للزبون</button>` : ''}
@@ -4347,19 +4387,56 @@
       const m = String(str == null ? "" : str).replace(/,/g, "").match(/[\d.]+/);
       return m ? parseFloat(m[0]) : 0;
     }
+    // صف صنف واحد يحمل كل بياناته (حتى تشتغل الأصناف الأصلية والمُضافة حديثاً بنفس الطريقة)
+    function editItemRowHTML(it) {
+      return `
+        <div class="flex items-center gap-2 bg-slate-50 rounded-lg p-2 editOrderRow" data-id="${escapeHtml(it.id || "")}" data-name="${escapeHtml(it.name || "")}" data-option="${escapeHtml(it.option || "")}" data-price="${Number(it.price) || 0}" data-barcode="${escapeHtml(it.barcode || "")}">
+          <div class="flex-1 text-xs font-bold text-slate-800">${escapeHtml(it.name || "")}${it.option ? ` <span class="text-amber-600">(${escapeHtml(it.option)})</span>` : ""}</div>
+          <input type="number" min="0" step="any" value="${Number(it.qty) || 0}" oninput="updateEditOrderTotal()" class="editOrderQty w-16 px-2 py-1 rounded-lg border border-slate-300 text-sm text-center" />
+          <button type="button" onclick="this.closest('.editOrderRow').remove(); updateEditOrderTotal();" class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 font-black shrink-0">✕</button>
+        </div>`;
+    }
     function renderEditOrderItems(o) {
       const items = editOrderItemsArray(o);
       const box = document.getElementById("editOrderItems");
-      box.innerHTML = items.map((it, i) => `
-        <div class="flex items-center gap-2 bg-slate-50 rounded-lg p-2" data-i="${i}" data-price="${Number(it.price) || 0}">
-          <div class="flex-1 text-xs font-bold text-slate-800">${escapeHtml(it.name || "")}${it.option ? ` <span class="text-amber-600">(${escapeHtml(it.option)})</span>` : ""}</div>
-          <input type="number" min="0" value="${Number(it.qty) || 0}" oninput="updateEditOrderTotal()" class="editOrderQty w-16 px-2 py-1 rounded-lg border border-slate-300 text-sm text-center" />
-          <button type="button" onclick="this.closest('[data-i]').remove(); updateEditOrderTotal();" class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 font-black shrink-0">✕</button>
-        </div>`).join("") || `<p class="text-xs text-slate-400">لا توجد أصناف</p>`;
+      box.innerHTML = items.map(editItemRowHTML).join("");
+    }
+    // لوحة إضافة منتج داخل تعديل الطلب
+    function toggleEditAddProduct() {
+      const panel = document.getElementById("editAddProductPanel");
+      const willShow = panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", !willShow);
+      if (willShow) {
+        document.getElementById("editAddSearch").value = "";
+        renderEditAddResults();
+        setTimeout(() => { try { document.getElementById("editAddSearch").focus(); } catch (e) {} }, 50);
+      }
+    }
+    function renderEditAddResults() {
+      const q = (document.getElementById("editAddSearch").value || "").trim().toLowerCase();
+      const box = document.getElementById("editAddResults");
+      let list = (storeState.products || []);
+      if (q) list = list.filter(p => String(p.name || "").toLowerCase().includes(q) || String(p.barcode || "").includes(q));
+      list = list.slice(0, 30);
+      if (!list.length) { box.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">لا نتائج</p>`; return; }
+      box.innerHTML = list.map(p => `
+        <button type="button" onclick="addProductToEditOrder('${jsStr(p.id)}')" class="w-full flex items-center justify-between gap-2 text-right bg-white border border-slate-200 rounded-lg p-2 hover:bg-indigo-50">
+          <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(p.name || "")}${p.byWeight ? ' <span class="text-amber-600">⚖️</span>' : ''}</span>
+          <span class="text-[11px] text-emerald-700 font-black whitespace-nowrap">${formatPrimaryAmount(Number(p.price) || 0)}${p.byWeight ? '/كيلو' : ''}</span>
+        </button>`).join("");
+    }
+    function addProductToEditOrder(pid) {
+      const p = (storeState.products || []).find(x => x.id === pid);
+      if (!p) return;
+      const it = { id: p.id, name: p.name || "", option: p.byWeight ? "كيلو" : "", price: Number(p.price) || 0, barcode: p.barcode || "", qty: 1 };
+      const box = document.getElementById("editOrderItems");
+      box.insertAdjacentHTML("beforeend", editItemRowHTML(it));
+      updateEditOrderTotal();
+      showToast("✅ أُضيف: " + (p.name || ""));
     }
     function editOrderTotals() {
       let subtotal = 0;
-      document.querySelectorAll("#editOrderItems [data-i]").forEach(row => {
+      document.querySelectorAll("#editOrderItems .editOrderRow").forEach(row => {
         const price = Number(row.getAttribute("data-price")) || 0;
         const qty = Number(row.querySelector(".editOrderQty").value) || 0;
         subtotal += price * qty;
@@ -4382,11 +4459,15 @@
       document.getElementById("editOrderAddress").value = o.address || "";
       document.getElementById("editOrderNote").value = o.note || "";
       renderEditOrderItems(o);
+      const addPanel = document.getElementById("editAddProductPanel");
+      if (addPanel) addPanel.classList.add("hidden");
       updateEditOrderTotal();
       document.getElementById("editOrderModal").classList.remove("hidden");
     }
     function closeEditOrder() {
       document.getElementById("editOrderModal").classList.add("hidden");
+      const addPanel = document.getElementById("editAddProductPanel");
+      if (addPanel) addPanel.classList.add("hidden");
       editingOrderId = null;
     }
     async function saveEditOrder() {
@@ -4398,14 +4479,18 @@
       const address = document.getElementById("editOrderAddress").value.trim();
       const note = document.getElementById("editOrderNote").value.trim();
       if (!name || !phone) { showToast("⚠️ الاسم والهاتف مطلوبين"); return; }
-      const srcItems = editOrderItemsArray(o);
       const newItems = [];
-      document.querySelectorAll("#editOrderItems [data-i]").forEach(row => {
-        const idx = Number(row.getAttribute("data-i"));
+      document.querySelectorAll("#editOrderItems .editOrderRow").forEach(row => {
         const qty = Number(row.querySelector(".editOrderQty").value) || 0;
         if (qty <= 0) return;
-        const base = srcItems[idx] || {};
-        newItems.push({ id: base.id || "", name: base.name || "", option: base.option || "", qty: qty, price: Number(base.price) || 0, barcode: base.barcode || "" });
+        newItems.push({
+          id: row.getAttribute("data-id") || "",
+          name: row.getAttribute("data-name") || "",
+          option: row.getAttribute("data-option") || "",
+          qty: qty,
+          price: Number(row.getAttribute("data-price")) || 0,
+          barcode: row.getAttribute("data-barcode") || ""
+        });
       });
       if (!newItems.length) { showToast("⚠️ لازم يبقى صنف واحد على الأقل"); return; }
       const t = editOrderTotals();
