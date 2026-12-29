@@ -1089,7 +1089,7 @@
   </script>
 
   <script>
-    const STORE_BUILD_VERSION = "2026.12.29.02";
+    const STORE_BUILD_VERSION = "2026.12.29.03";
     const STORAGE_KEY = "aj_store_data_v3";
     const CART_KEY = "aj_store_cart_v3";
     const FAV_KEY = "aj_store_favs_v3";
@@ -3956,14 +3956,16 @@
       const norm = s => String(s || "").replace(/[^0-9]/g, "");
       const ph = norm(phone);
       if (!ph) { showToast("لا يوجد رقم لهذا الزبون"); return; }
-      // حمّل المحادثات إن لم تكن محمّلة
-      if (!adminChats || !adminChats.length) {
-        showToast("⏳ جارِ فتح المحادثة...");
+      const find = () => (adminChats || []).find(c => norm(c.phone) === ph);
+      // جرّب المطابقة؛ إذا ما لقينا (أو القائمة قديمة) أعد تحميل المحادثات ثم أعد المحاولة
+      let chat = find();
+      if (!chat) {
+        showToast("⏳ جارِ فتح المحادثة مع الزبون...");
         try { await loadAdminMessages(); } catch (e) {}
+        chat = find();
       }
-      let chat = (adminChats || []).find(c => norm(c.phone) === ph);
       if (chat) { openAdminChat(chat.id); return; }
-      showToast("💬 لا توجد محادثة داخل التطبيق لهذا الزبون بعد (غالباً طلب قديم). تتوفّر تلقائياً مع الطلبات الجديدة.");
+      showToast("💬 لا توجد محادثة لهذا الزبون بعد. تتوفّر تلقائياً مع الطلبات الجديدة (بعد رفع آخر نسخة).");
     }
 
     async function loadAdminChatThread() {
